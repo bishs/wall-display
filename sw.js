@@ -7,9 +7,9 @@
    Never call skipWaiting() on install: that would swap the version in the middle of the user's work.
    Weather and other data requests are not kept here; the page handles those.
    stamp.py sets BUILD before each release. */
-const BUILD='20261125-201519';
+const BUILD='20261202-185449';
 const CACHE='wd-'+BUILD;
-const FILES=['./','./index.html','./release-notes.js','./whatsnew.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const FILES=['./','./index.html','./pulse.js','./release-notes.js','./whatsnew.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 
 self.addEventListener('install',e=>{
   // cache:'reload' skips the browser's own cache, because GitHub Pages lets it keep files for 10 minutes

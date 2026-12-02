@@ -11,6 +11,19 @@
             can do now, and where in the app. */
 var RELEASE_NOTES = [
   {
+    id: '2026-12-02',
+    date: '2026-12-02',
+    title: 'Local Pulse, Live Weather Maps & TV Mode',
+    items: [
+      { kind: 'added', text: 'Local Pulse visual cards for 7 location-based feeds: ISS Radar Scope, full-frame uncropped Wildlife Photo Cards, Moon & Sunset Arc Gauges, Window & AQI Spectrum, Around This Spot (with River Wave), Climate Anomaly Scale, and Park Radar.' },
+      { kind: 'added', text: 'Selectable background visualizations in Settings → General: Live Sky, Circulating Wind Arrows, Rain/Snow Contours, Temperature Map, Pressure Isobars, and Auto-Cycle.' },
+      { kind: 'added', text: 'ZIP / postal code, neighborhood, and device GPS precision in Settings → General.' },
+      { kind: 'added', text: 'Modules tab in Settings to pick one feed or randomly mix & match 2–3 feeds on a timer, plus Spotlight Mode (✦ or C key).' },
+      { kind: 'added', text: 'TV Mode and a TV & Share tab in Settings with an offline QR code and link for Samsung TVs on the same Wi-Fi.' },
+      { kind: 'changed', text: 'Panels and the folded floating wind rose can be dragged freely and snap cleanly to the grid or any of the 4 screen or neighbor edges.' }
+    ]
+  },
+  {
     id: '2026-11-25-b',
     date: '2026-11-25',
     title: 'Easier to read, calmer wind',
