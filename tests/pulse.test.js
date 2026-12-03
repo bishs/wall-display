@@ -229,3 +229,135 @@ test('snapDragRect snaps to all 4 viewport edges, neighbor edges/gutters, and 16
   const rightOnGrid = (1266 - (gr.left + 200)) % 16 === 0;
   assert.ok(leftOnGrid || rightOnGrid);
 });
+
+test('buildWindField builds normalized Float32Arrays with unit conversion and calm flow floor', () => {
+  const fGrid = { nx: 2, ny: 2, units: 'f', windSpd: [10, 10, 10, 10], windDir: [270, 270, 270, 270] };
+  const field = Pulse.buildWindField(fGrid, 12, 8);
+  assert.equal(field.fw, 12);
+  assert.equal(field.fh, 8);
+  assert.equal(field.vx.length, 96);
+  assert.ok(field.vx instanceof Float32Array);
+  assert.ok(field.spd[0] > 15 && field.spd[0] < 17); // 10 mph -> ~16.09 km/h
+  assert.ok(field.vx[0] > 15); // from West (270) -> blowing East (+vx)
+
+  const calm = { nx: 2, ny: 2, units: 'c', windSpd: [0, 0, 0, 0], windDir: [0, 0, 0, 0] };
+  const calmField = Pulse.buildWindField(calm, 6, 4);
+  assert.ok(calmField.spd[0] >= 3);
+});
+
+test('regionalBounds, projectToMap, declutterMapPlaces, and demoMapPlaces handle zoom scales accurately', () => {
+  const b50 = Pulse.regionalBounds(40, -90, 50);
+  const b200 = Pulse.regionalBounds(40, -90, 200);
+  assert.equal(Math.round(b200.halfLatDeg / b50.halfLatDeg), 4);
+  assert.equal(Math.round(b200.halfLonDeg / b50.halfLonDeg), 4);
+
+  const center = Pulse.projectToMap(40, -90, 40, -90, 100);
+  assert.ok(Math.abs(center.u - 0.5) < 1e-9 && Math.abs(center.v - 0.5) < 1e-9);
+
+  const ne = Pulse.projectToMap(40 + b50.halfLatDeg * 0.5, -90 + b50.halfLonDeg * 0.5, 40, -90, 50);
+  assert.ok(Math.abs(ne.u - 0.75) < 1e-6 && Math.abs(ne.v - 0.25) < 1e-6 && ne.inBounds);
+
+  const places = [
+    { name: 'CenterTown', lat: 40, lon: -90, tier: 'city', pop: 500000 },
+    { name: 'SmallVille', lat: 40 + b50.halfLatDeg * 0.5, lon: -90 + b50.halfLonDeg * 0.5, tier: 'town', pop: 2000 },
+    { name: 'BigCity', lat: 40 + b50.halfLatDeg * 0.52, lon: -90 + b50.halfLonDeg * 0.52, tier: 'city', pop: 180000 },
+    { name: 'SouthPort', lat: 40 - b50.halfLatDeg * 0.5, lon: -90 - b50.halfLonDeg * 0.5, tier: 'town', pop: 12000 }
+  ];
+  const kept = Pulse.declutterMapPlaces(places, 40, -90, 50, 8, 'southport');
+  assert.equal(kept.some(p => p.name === 'CenterTown'), false);
+  assert.equal(kept.some(p => p.name === 'BigCity'), true);
+  assert.equal(kept.some(p => p.name === 'SmallVille'), false); // decluttered behind BigCity
+  assert.equal(kept.some(p => p.name === 'SouthPort'), false); // excluded via excludeName
+
+  const p10 = Pulse.demoMapPlaces(10);
+  const p50 = Pulse.demoMapPlaces(50);
+  const p100 = Pulse.demoMapPlaces(100);
+  const p250 = Pulse.demoMapPlaces(250);
+  const p500 = Pulse.demoMapPlaces(500);
+  assert.ok(p10.length >= 6);
+  assert.ok(p50.length >= 8);
+  assert.ok(p100.length >= 10);
+  assert.ok(p250.length >= 10);
+  assert.ok(p500.length >= 10);
+  assert.equal(p500[0].tier, 'city');
+  assert.notEqual(p10[0].name, p100[0].name);
+  assert.notEqual(p100[0].name, p500[0].name);
+  const wb25 = Pulse.demoMapPlaces(25).find(p => p.name === 'Westbrook');
+  const wb100 = p100.find(p => p.name === 'Westbrook');
+  if (wb25 && wb100) {
+    assert.ok(Math.hypot(wb100.u - 0.5, wb100.v - 0.5) < Math.hypot(wb25.u - 0.5, wb25.v - 0.5));
+  }
+
+  const manyPlaces = Array.from({ length: 24 }, (_, idx) => ({
+    name: 'Place' + idx,
+    lat: 40 + (Math.floor(idx / 6) - 1.5) * 0.16,
+    lon: -90 + ((idx % 6) - 2.5) * 0.22,
+    tier: idx < 5 ? 'city' : 'town',
+    pop: 100000 - idx * 1000
+  }));
+  const keptMany = Pulse.declutterMapPlaces(manyPlaces, 40, -90, 50, 18);
+  assert.ok(keptMany.length >= 10 && keptMany.length <= 18);
+  assert.equal(keptMany[0].tier, 'city');
+
+  const g500 = Pulse.demoRegionalGrid('c', 500);
+  assert.equal(g500.radiusMi, 500);
+});
+
+test('precipEffectParams scales raindrops, ripples, and snowflakes to live weather intensity', () => {
+  const dry = Pulse.precipEffectParams({ rain: 0, drizzle: 0, snow: 0, isDemo: true, isDryDemo: true });
+  assert.equal(dry.kind, 'none');
+  assert.equal(dry.count, 0);
+
+  const light = Pulse.precipEffectParams({ rain: 0, drizzle: 0.3, snow: 0 });
+  const heavy = Pulse.precipEffectParams({ rain: 0.9, drizzle: 0, snow: 0 });
+  assert.equal(light.kind, 'rain');
+  assert.equal(heavy.kind, 'rain');
+  assert.ok(heavy.count > light.count * 2);
+  assert.ok(heavy.rippleMaxR > light.rippleMaxR * 1.8);
+  assert.ok(heavy.rippleAlpha > light.rippleAlpha);
+  assert.equal(light.rippleRings, 1);
+  assert.equal(heavy.rippleRings, 2);
+
+  const nightHeavy = Pulse.precipEffectParams({ rain: 0.9, night: true });
+  assert.ok(nightHeavy.count < heavy.count);
+
+  const snowy = Pulse.precipEffectParams({ snow: 0.65, rain: 0 });
+  assert.equal(snowy.kind, 'snow');
+  assert.ok(snowy.count > 100);
+
+  const freezingRain = Pulse.precipEffectParams({ rain: 0.5, snow: 0, tempC: -2 });
+  assert.equal(freezingRain.kind, 'snow');
+});
+
+test('buildPressureField computes H->L gradient vectors in hPa/100mi scaling inversely with radius', () => {
+  const eastHigh = { nx: 2, ny: 2, radiusMi: 100, press: [1010, 1020, 1010, 1020] };
+  const pfW = Pulse.buildPressureField(eastHigh, 10, 6);
+  assert.equal(Math.round(pfW.pMin), 1010);
+  assert.equal(Math.round(pfW.pMax), 1020);
+  assert.ok(pfW.gx[15] < -4, `Expected westward gx < -4, got ${pfW.gx[15]}`); // 10 hPa over 200 mi = 5 hPa/100mi West (-5)
+
+  const westHigh = { nx: 2, ny: 2, radiusMi: 100, press: [1020, 1010, 1020, 1010] };
+  const pfE = Pulse.buildPressureField(westHigh, 10, 6);
+  assert.ok(pfE.gx[15] > 4, `Expected eastward gx > 4, got ${pfE.gx[15]}`);
+
+  const pf50 = Pulse.buildPressureField({ nx: 2, ny: 2, radiusMi: 50, press: [1010, 1020, 1010, 1020] }, 10, 6);
+  const pf200 = Pulse.buildPressureField({ nx: 2, ny: 2, radiusMi: 200, press: [1010, 1020, 1010, 1020] }, 10, 6);
+  assert.ok(Math.abs(pf50.maxMag / pf200.maxMag - 4) < 0.05);
+});
+
+test('computeStarMap projects hemisphere-accurate stars and constellation lines', () => {
+  const dt = new Date('2026-12-03T04:00:00Z');
+  const north = Pulse.computeStarMap(dt, 42, -88, 1280, 800);
+  assert.ok(north.stars.length >= 40);
+  assert.ok(north.lines.length >= 10);
+  const polaris = north.stars.find(s => s.id === 'polaris');
+  assert.ok(polaris, 'Polaris should be visible at 42N');
+  assert.ok(Math.abs(polaris.alt - 42) < 3, `Expected Polaris alt ~42, got ${polaris.alt}`);
+  assert.ok(polaris.az < 15 || polaris.az > 345, `Expected Polaris near North, got az=${polaris.az}`);
+  assert.equal(north.stars.find(s => s.id === 'acrux'), undefined);
+
+  const south = Pulse.computeStarMap(dt, -34, 151, 1280, 800);
+  assert.ok(south.stars.length >= 35);
+  assert.equal(south.stars.find(s => s.id === 'polaris'), undefined);
+  assert.ok(south.stars.some(s => s.id === 'acrux' || s.id === 'alphacen' || s.id === 'canopus'));
+});

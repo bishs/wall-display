@@ -11,6 +11,16 @@
             can do now, and where in the app. */
 var RELEASE_NOTES = [
   {
+    id: '2026-12-02-b',
+    date: '2026-12-02',
+    title: 'Real star sky, pressure gradient & map zoom',
+    items: [
+      { kind: 'changed', text: 'Live Sky now renders the real stars and major constellations above your exact location and time, while Wind animates airy particle streams.' },
+      { kind: 'changed', text: 'Pressure Isobars adds a pressure-steepness heatmap, H/L pressure wavefront rings, and drift filaments accelerating from High to Low.' },
+      { kind: 'added', text: 'Right-click (or long-press on touch) any empty part of the background to zoom from 10 to 500 miles with covered city/town labels, plus live rain ripples/snow and a corner view badge.' }
+    ]
+  },
+  {
     id: '2026-12-02',
     date: '2026-12-02',
     title: 'Local Pulse, Live Weather Maps & TV Mode',

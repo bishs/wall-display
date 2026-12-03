@@ -25,12 +25,14 @@
 
   var BG_MODES = [
     { id: 'sky', icon: '☁️', name: 'Live Sky', desc: 'Clouds, real moon phase, rain, snow & aurora' },
-    { id: 'wind', icon: '🌬️', name: 'Wind Flow', desc: 'Tiny arrows circulating along regional wind currents' },
+    { id: 'wind', icon: '🌬️', name: 'Wind Particles', desc: 'Luminous particle streams swept by regional wind currents' },
     { id: 'precip', icon: '🌧️', name: 'Rain & Snow Contours', desc: 'Colorful regional precipitation & moisture contour map' },
     { id: 'temp', icon: '🌡️', name: 'Temperature Map', desc: 'Thermal heatmap with labeled regional isotherms' },
     { id: 'press', icon: '🌀', name: 'Pressure Isobars', desc: 'Barometric contour rings with H/L centers & flow' },
     { id: 'auto', icon: '🔄', name: 'Auto-Cycle', desc: 'Rotates smoothly between Sky, Wind, Rain & Temp' }
   ];
+
+  var BG_RADII = [10, 25, 50, 100, 250, 500];
 
   var RAD = Math.PI / 180;
   var DEG = 180 / Math.PI;
@@ -177,6 +179,154 @@
       daylightDeltaSec: deltaSec,
       nextSeason: nextSolsticeEquinox(dt)
     };
+  }
+
+  /* ================= Live Sky Star & Constellation Map (Offline J2000) ================= */
+  var STAR_COLS = {
+    b: '#cde4ff',
+    w: '#f4f8ff',
+    y: '#fff3d6',
+    o: '#ffd7a3',
+    r: '#ffbfa0'
+  };
+
+  // [id, raHours, decDeg, mag, colorKey, properName]
+  var STAR_CAT = [
+    ['dubhe', 11.062, 61.75, 1.8, 'o'], ['merak', 11.031, 56.38, 2.4, 'w'], ['phecda', 11.897, 53.69, 2.4, 'w'],
+    ['megrez', 12.257, 57.03, 3.3, 'w'], ['alioth', 12.900, 55.96, 1.8, 'w'], ['mizar', 13.399, 54.93, 2.2, 'w'],
+    ['alkaid', 13.792, 49.31, 1.9, 'b'],
+    ['polaris', 2.530, 89.26, 2.0, 'y', 'Polaris'], ['yildun', 17.537, 86.59, 4.3, 'w'], ['epsumi', 16.766, 82.04, 4.2, 'y'],
+    ['zetaumi', 15.734, 77.79, 4.3, 'w'], ['kochab', 14.845, 74.16, 2.1, 'o'], ['pherkad', 15.345, 71.83, 3.0, 'w'],
+    ['caph', 0.153, 59.15, 2.3, 'y'], ['schedar', 0.675, 56.54, 2.2, 'o'], ['gamcas', 0.945, 60.72, 2.2, 'b'],
+    ['ruchbah', 1.430, 60.24, 2.7, 'w'], ['segin', 1.906, 63.67, 3.4, 'b'],
+    ['betelgeuse', 5.919, 7.41, 0.5, 'r', 'Betelgeuse'], ['bellatrix', 5.419, 6.35, 1.6, 'b'],
+    ['mintaka', 5.533, -0.30, 2.2, 'b'], ['alnilam', 5.603, -1.20, 1.7, 'b'], ['alnitak', 5.679, -1.94, 1.8, 'b'],
+    ['saiph', 5.796, -9.67, 2.1, 'b'], ['rigel', 5.242, -8.20, 0.1, 'b', 'Rigel'],
+    ['sirius', 6.752, -16.72, -1.46, 'w', 'Sirius'], ['mirzam', 6.378, -17.96, 2.0, 'b'],
+    ['wezen', 7.140, -26.39, 1.8, 'y'], ['adhara', 6.977, -28.97, 1.5, 'b'], ['aludra', 7.402, -29.30, 2.5, 'b'],
+    ['procyon', 7.655, 5.22, 0.4, 'y', 'Procyon'], ['gomeisa', 7.452, 8.29, 2.9, 'b'],
+    ['aldebaran', 4.599, 16.51, 0.9, 'o', 'Aldebaran'], ['elnath', 5.438, 28.61, 1.7, 'b'],
+    ['zetatau', 5.627, 21.14, 3.0, 'b'], ['alcyone', 3.791, 24.11, 2.9, 'b', 'Pleiades'],
+    ['castor', 7.577, 31.89, 1.6, 'w'], ['pollux', 7.755, 28.03, 1.1, 'o', 'Pollux'],
+    ['alhena', 6.629, 16.40, 1.9, 'w'], ['tejat', 6.383, 22.51, 2.9, 'r'], ['mebsuta', 6.732, 25.13, 3.0, 'y'],
+    ['capella', 5.278, 46.00, 0.1, 'y', 'Capella'], ['menkalinan', 5.992, 44.95, 1.9, 'w'],
+    ['thetaaur', 5.995, 37.21, 2.6, 'w'], ['hassaleh', 4.950, 33.17, 2.7, 'o'],
+    ['regulus', 10.139, 11.97, 1.4, 'b', 'Regulus'], ['algieba', 10.333, 19.84, 2.0, 'o'],
+    ['zosma', 11.235, 20.52, 2.6, 'w'], ['denebola', 11.818, 14.57, 2.1, 'w'],
+    ['chertan', 11.237, 15.43, 3.3, 'w'], ['rasalas', 9.879, 26.01, 3.9, 'o'],
+    ['arcturus', 14.261, 19.18, -0.05, 'o', 'Arcturus'], ['izar', 14.750, 27.07, 2.4, 'o'],
+    ['muphrid', 13.911, 18.40, 2.7, 'y'], ['seginus', 14.535, 38.31, 3.0, 'w'], ['nekkar', 15.032, 40.39, 3.5, 'y'],
+    ['spica', 13.420, -11.16, 1.0, 'b', 'Spica'], ['porrima', 12.694, -1.45, 2.7, 'y'], ['vindemiatrix', 13.036, 10.96, 2.8, 'y'],
+    ['vega', 18.616, 38.78, 0.03, 'w', 'Vega'], ['sheliak', 18.835, 33.36, 3.5, 'b'], ['sulafat', 18.982, 32.69, 3.3, 'b'],
+    ['deneb', 20.690, 45.28, 1.25, 'w', 'Deneb'], ['sadr', 20.370, 40.26, 2.2, 'y'],
+    ['gienahcyg', 20.770, 33.97, 2.5, 'o'], ['albireo', 19.512, 27.96, 3.1, 'o'], ['fawaris', 19.750, 45.13, 2.9, 'b'],
+    ['altair', 19.846, 8.87, 0.77, 'w', 'Altair'], ['tarazed', 19.771, 10.61, 2.7, 'o'], ['alshain', 19.922, 6.41, 3.7, 'y'],
+    ['markab', 23.079, 15.21, 2.5, 'b'], ['scheat', 23.063, 28.08, 2.4, 'r'], ['algenib', 0.220, 15.18, 2.8, 'b'],
+    ['alpheratz', 0.140, 29.09, 2.1, 'b'], ['mirach', 1.162, 35.62, 2.1, 'r'], ['almach', 2.065, 42.33, 2.1, 'o'],
+    ['mirfak', 3.405, 49.86, 1.8, 'y'], ['algol', 3.136, 40.96, 2.1, 'b'], ['epsper', 3.964, 40.01, 2.9, 'b'], ['zetaper', 3.902, 31.88, 2.9, 'b'],
+    ['antares', 16.490, -26.43, 1.0, 'r', 'Antares'], ['dschubba', 16.006, -22.62, 2.3, 'b'],
+    ['graffias', 16.091, -19.81, 2.6, 'b'], ['epssco', 16.836, -34.29, 2.3, 'o'],
+    ['sargas', 17.622, -43.00, 1.9, 'y'], ['shaula', 17.560, -37.10, 1.6, 'b'],
+    ['kausaus', 18.403, -34.38, 1.8, 'b'], ['nunki', 18.921, -26.30, 2.1, 'b'], ['ascella', 19.043, -29.88, 2.6, 'w'],
+    ['kausmed', 18.350, -29.83, 2.7, 'o'], ['kausbor', 18.466, -25.42, 2.8, 'o'], ['alnasl', 18.097, -30.42, 3.0, 'o'],
+    ['acrux', 12.443, -63.10, 0.8, 'b', 'Acrux'], ['mimosa', 12.795, -59.69, 1.3, 'b'],
+    ['gacrux', 12.519, -57.11, 1.6, 'r'], ['delcru', 12.252, -58.75, 2.8, 'b'],
+    ['alphacen', 14.660, -60.83, -0.01, 'y', 'Alpha Cen'], ['hadar', 14.064, -60.37, 0.6, 'b'],
+    ['canopus', 6.399, -52.70, -0.72, 'w', 'Canopus'], ['achernar', 1.629, -57.24, 0.46, 'b', 'Achernar'],
+    ['fomalhaut', 22.961, -29.62, 1.16, 'w', 'Fomalhaut'], ['peacock', 20.427, -56.74, 1.9, 'b'],
+    ['avior', 8.375, -59.51, 1.9, 'o'], ['miaplacidus', 9.220, -69.72, 1.7, 'w']
+  ];
+
+  var CONSTELLATIONS = [
+    { name: 'Ursa Major', pairs: [['dubhe', 'merak'], ['merak', 'phecda'], ['phecda', 'megrez'], ['megrez', 'dubhe'], ['megrez', 'alioth'], ['alioth', 'mizar'], ['mizar', 'alkaid']] },
+    { name: 'Ursa Minor', pairs: [['polaris', 'yildun'], ['yildun', 'epsumi'], ['epsumi', 'zetaumi'], ['zetaumi', 'kochab'], ['kochab', 'pherkad'], ['pherkad', 'zetaumi']] },
+    { name: 'Cassiopeia', pairs: [['caph', 'schedar'], ['schedar', 'gamcas'], ['gamcas', 'ruchbah'], ['ruchbah', 'segin']] },
+    { name: 'Orion', pairs: [['betelgeuse', 'bellatrix'], ['betelgeuse', 'alnitak'], ['bellatrix', 'mintaka'], ['mintaka', 'alnilam'], ['alnilam', 'alnitak'], ['alnitak', 'saiph'], ['mintaka', 'rigel'], ['saiph', 'rigel']] },
+    { name: 'Canis Major', pairs: [['sirius', 'mirzam'], ['sirius', 'wezen'], ['wezen', 'adhara'], ['wezen', 'aludra']] },
+    { name: 'Taurus', pairs: [['aldebaran', 'elnath'], ['aldebaran', 'zetatau'], ['aldebaran', 'alcyone']] },
+    { name: 'Gemini', pairs: [['castor', 'pollux'], ['castor', 'mebsuta'], ['mebsuta', 'tejat'], ['pollux', 'alhena']] },
+    { name: 'Auriga', pairs: [['capella', 'menkalinan'], ['menkalinan', 'thetaaur'], ['thetaaur', 'hassaleh'], ['hassaleh', 'capella']] },
+    { name: 'Leo', pairs: [['regulus', 'chertan'], ['chertan', 'denebola'], ['denebola', 'zosma'], ['zosma', 'algieba'], ['algieba', 'rasalas'], ['algieba', 'regulus']] },
+    { name: 'Boötes', pairs: [['arcturus', 'muphrid'], ['arcturus', 'izar'], ['izar', 'nekkar'], ['nekkar', 'seginus'], ['seginus', 'arcturus']] },
+    { name: 'Lyra', pairs: [['vega', 'sheliak'], ['sheliak', 'sulafat'], ['sulafat', 'vega']] },
+    { name: 'Cygnus', pairs: [['deneb', 'sadr'], ['sadr', 'albireo'], ['fawaris', 'sadr'], ['sadr', 'gienahcyg']] },
+    { name: 'Aquila', pairs: [['altair', 'tarazed'], ['altair', 'alshain']] },
+    { name: 'Pegasus', pairs: [['markab', 'scheat'], ['scheat', 'alpheratz'], ['alpheratz', 'algenib'], ['algenib', 'markab']] },
+    { name: 'Scorpius', pairs: [['graffias', 'dschubba'], ['dschubba', 'antares'], ['antares', 'epssco'], ['epssco', 'sargas'], ['sargas', 'shaula']] },
+    { name: 'Sagittarius', pairs: [['kausaus', 'kausmed'], ['kausmed', 'kausbor'], ['kausmed', 'alnasl'], ['nunki', 'ascella'], ['ascella', 'kausaus']] },
+    { name: 'Crux', pairs: [['acrux', 'gacrux'], ['mimosa', 'delcru']] }
+  ];
+
+  // Deterministic faint background celestial sphere (110 stars fixed in RA/Dec)
+  var FIELD_STARS = (function () {
+    var arr = [], s = 1337;
+    var rnd = function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    for (var i = 0; i < 110; i++) {
+      var raH = rnd() * 24;
+      var dec = Math.asin(rnd() * 2 - 1) * DEG;
+      var mag = 3.6 + rnd() * 1.4;
+      var col = i % 5 === 0 ? 'b' : i % 7 === 0 ? 'y' : 'w';
+      arr.push(['f' + i, raH, dec, mag, col, null]);
+    }
+    return arr;
+  })();
+
+  function computeStarMap(date, lat, lon, width, height) {
+    var dt = date instanceof Date ? date : new Date(date || Date.now());
+    var w = Math.max(100, width || 1280), h = Math.max(100, height || 800);
+    var d = toJulianDays(dt);
+    var cx = w * 0.5, cy = h * 0.44, R = Math.max(w, h) * 0.52;
+    var byId = {}, stars = [];
+    var all = STAR_CAT.concat(FIELD_STARS);
+    for (var i = 0; i < all.length; i++) {
+      var st = all[i];
+      var pos = altAz(st[1] * 15 * RAD, st[2] * RAD, d, lat, lon);
+      if (pos.alt <= 2) continue;
+      var frac = (90 - pos.alt) / 90;
+      var azR = pos.az * RAD;
+      var x = cx - Math.sin(azR) * frac * R;
+      var y = cy - Math.cos(azR) * frac * R;
+      if (x < -12 || x > w + 12 || y < -12 || y > h * 0.88) continue;
+      var obj = {
+        id: st[0],
+        name: st[5] || null,
+        x: x,
+        y: y,
+        alt: pos.alt,
+        az: pos.az,
+        mag: st[3],
+        r: clamp(2.55 - st[3] * 0.42, 0.55, 3.0),
+        col: STAR_COLS[st[4]] || STAR_COLS.w,
+        ext: clamp((pos.alt - 2) / 14, 0.28, 1),
+        ph: (i * 1.618) % 6.283
+      };
+      stars.push(obj);
+      byId[st[0]] = obj;
+    }
+
+    var lines = [], labels = [];
+    for (var c = 0; c < CONSTELLATIONS.length; c++) {
+      var con = CONSTELLATIONS[c];
+      var visPts = {}, sx = 0, sy = 0, cnt = 0;
+      for (var p = 0; p < con.pairs.length; p++) {
+        var a = byId[con.pairs[p][0]], b = byId[con.pairs[p][1]];
+        if (a && b) {
+          lines.push([a.x, a.y, b.x, b.y, Math.min(a.ext, b.ext)]);
+          if (!visPts[a.id]) { visPts[a.id] = 1; sx += a.x; sy += a.y; cnt++; }
+          if (!visPts[b.id]) { visPts[b.id] = 1; sx += b.x; sy += b.y; cnt++; }
+        }
+      }
+      if (cnt >= 3) {
+        var lx = sx / cnt, ly = sy / cnt;
+        if (lx >= 60 && lx <= w - 60 && ly >= 26 && ly <= h * 0.80) {
+          labels.push({ name: con.name, x: lx, y: ly + 12, kind: 'con' });
+        }
+      }
+    }
+    if (byId.polaris && byId.polaris.x >= 40 && byId.polaris.x <= w - 40 && byId.polaris.y >= 18) {
+      labels.push({ name: 'Polaris', x: byId.polaris.x + 8, y: byId.polaris.y + 3, kind: 'star' });
+    }
+    return { stars: stars, lines: lines, labels: labels, lat: lat, lon: lon };
   }
 
   /* ================= Sky & Light Oracle ================= */
@@ -1332,6 +1482,248 @@
     };
   }
 
+  /* ================= Regional Bounds, City Labels & Precip Effects ================= */
+  function regionalBounds(lat, lon, radiusMi) {
+    var r = clamp(Number(radiusMi) || 100, 5, 1000);
+    var cosLat = Math.max(0.25, Math.cos(lat * RAD));
+    var halfLonDeg = (r / 69.05) / cosLat;
+    var halfLatDeg = (r * 0.6) / 69.05;
+    return {
+      radiusMi: r,
+      halfLatDeg: halfLatDeg,
+      halfLonDeg: halfLonDeg,
+      north: clamp(lat + halfLatDeg, -85, 85),
+      south: clamp(lat - halfLatDeg, -85, 85),
+      west: lon - halfLonDeg,
+      east: lon + halfLonDeg
+    };
+  }
+
+  function projectToMap(lat, lon, centerLat, centerLon, radiusMi) {
+    var b = regionalBounds(centerLat, centerLon, radiusMi);
+    var dLon = ((lon - centerLon + 540) % 360) - 180;
+    var u = 0.5 + dLon / (2 * b.halfLonDeg);
+    var v = 0.5 - (lat - centerLat) / (2 * b.halfLatDeg);
+    return {
+      u: u,
+      v: v,
+      inBounds: u >= 0.04 && u <= 0.96 && v >= 0.06 && v <= 0.94
+    };
+  }
+
+  function declutterMapPlaces(places, centerLat, centerLon, radiusMi, maxCount, excludeName) {
+    if (!Array.isArray(places) || !places.length) return [];
+    var cap = maxCount || 18;
+    var ex = excludeName ? String(excludeName).trim().toLowerCase() : '';
+    var tierW = { city: 4, town: 3, suburb: 2, village: 2, neighbourhood: 1, hamlet: 1 };
+    var cand = [];
+    for (var i = 0; i < places.length; i++) {
+      var p = places[i];
+      if (!p || !p.name || !isFinite(p.lat) || !isFinite(p.lon)) continue;
+      var nm = String(p.name).trim();
+      if (ex && nm.toLowerCase() === ex) continue;
+      var pt = projectToMap(p.lat, p.lon, centerLat, centerLon, radiusMi);
+      if (!pt.inBounds || Math.hypot(pt.u - 0.5, pt.v - 0.5) < 0.065) continue;
+      cand.push({
+        name: nm,
+        lat: Number(p.lat),
+        lon: Number(p.lon),
+        u: pt.u,
+        v: pt.v,
+        tier: p.tier || 'town',
+        pop: Number(p.pop) || 0,
+        _w: tierW[p.tier] || 1
+      });
+    }
+    cand.sort(function (a, b) {
+      if (b._w !== a._w) return b._w - a._w;
+      return b.pop - a.pop;
+    });
+    var kept = [], seen = {};
+    for (var j = 0; j < cand.length && kept.length < cap; j++) {
+      var c = cand[j];
+      var key = c.name.toLowerCase();
+      if (seen[key]) continue;
+      var clash = false;
+      for (var k = 0; k < kept.length; k++) {
+        if (Math.abs(c.u - kept[k].u) < 0.095 && Math.abs(c.v - kept[k].v) < 0.055) {
+          clash = true;
+          break;
+        }
+      }
+      if (!clash) {
+        seen[key] = 1;
+        kept.push({ name: c.name, lat: c.lat, lon: c.lon, u: c.u, v: c.v, tier: c.tier, pop: c.pop });
+      }
+    }
+    return kept;
+  }
+
+  // Deterministic synthetic regional map (names + offsets in miles from (40, -90))
+  // so zooming from 10 to 500 mi reveals outer cities and shifts inner places radially.
+  var DEMO_WORLD_PLACES = [
+    ['Millbrook', -4.2, 2.8, 'suburb', 12000], ['Eastgate', 5.4, 2.1, 'suburb', 14000],
+    ['Brookside', -5.8, -2.5, 'suburb', 11000], ['Hillcrest', 3.9, -3.4, 'suburb', 15000],
+    ['Parkside', 0.8, 4.1, 'suburb', 13000], ['Fairview', -7.6, 1.1, 'suburb', 10000],
+    ['Southgate', -1.8, -4.4, 'suburb', 9500], ['Meadowbrook', 7.8, -1.6, 'suburb', 8800],
+    ['Greenwood', -8.2, 4.3, 'suburb', 9200], ['Riverside', 6.4, 4.6, 'suburb', 11500],
+    ['Oakwood', -6.8, -4.8, 'suburb', 8500], ['Sunnyside', 8.4, 0.8, 'suburb', 8100],
+    ['Maple Grove', -3.1, 4.9, 'suburb', 9900], ['Westend', -8.8, -1.2, 'suburb', 7800],
+    ['Westbrook', -18, 9, 'town', 32000], ['Cedar Ridge', 16, 11, 'town', 28000],
+    ['Oak Valley', -14, -10, 'town', 35000], ['Harbor Point', 19, -8, 'town', 41000],
+    ['Summit', 4, 13, 'town', 25000], ['Pinehurst', -21, -2, 'town', 22000],
+    ['Northfield', -10, 22, 'town', 54000], ['Lakeview', 34, 19, 'town', 62000],
+    ['Riverbend', -38, -16, 'town', 48000], ['Clearwater', 29, -24, 'town', 58000],
+    ['Stonebridge', -42, 24, 'town', 51000], ['Ashford', 43, 4, 'town', 46000],
+    ['Crestview', 5, -26, 'town', 43000], ['Bayshore', -26, 26, 'town', 39000],
+    ['Highland', -72, 34, 'city', 135000], ['Redwood', 76, 28, 'city', 148000],
+    ['Silverton', -66, -38, 'city', 162000], ['Fairhaven', 68, -32, 'city', 129000],
+    ['Kingsbridge', 12, 46, 'city', 118000], ['Suncrest', -22, -48, 'city', 112000],
+    ['Port Meridian', -185, 92, 'city', 640000], ['Grand Falls', 175, 108, 'city', 520000],
+    ['Canyon Vista', -195, -75, 'city', 480000], ['Lakeport', 165, -96, 'city', 590000],
+    ['Northport', -45, 125, 'city', 390000], ['Riverdale', 52, -130, 'city', 430000],
+    ['Bay City', -360, 140, 'city', 1450000], ['Heartland', 340, 165, 'city', 1180000],
+    ['Ridgemont', -320, -185, 'city', 980000], ['Westport', 385, -155, 'city', 1310000],
+    ['Clearview', -145, 225, 'city', 820000], ['Highpoint', 135, -210, 'city', 790000]
+  ];
+
+  function demoMapPlaces(radiusMi) {
+    var r = Number(radiusMi) || 100;
+    var cos40 = Math.cos(40 * RAD);
+    var list = DEMO_WORLD_PLACES.map(function (p) {
+      return {
+        name: p[0],
+        lat: 40 + p[2] / 69.05,
+        lon: -90 + p[1] / (69.05 * cos40),
+        tier: p[3],
+        pop: p[4]
+      };
+    });
+    return declutterMapPlaces(list, 40, -90, r, 18);
+  }
+
+  function bigDataCloudFallbackPlaces(lat, lon, b) {
+    var rings = [
+      [0, 0.65], [0.58, 0.58], [0.75, 0], [0.58, -0.58],
+      [0, -0.65], [-0.58, -0.58], [-0.75, 0], [-0.58, 0.58]
+    ];
+    return Promise.all(rings.map(function (pt) {
+      var pLat = clamp(lat + pt[1] * b.halfLatDeg, -85, 85);
+      var pLon = ((lon + pt[0] * b.halfLonDeg + 540) % 360) - 180;
+      var u = 'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
+        pLat.toFixed(4) + '&longitude=' + pLon.toFixed(4) + '&localityLanguage=en';
+      return fetchJson(u, 4500).then(function (j) {
+        if (!j) return null;
+        var nm = j.city || j.locality;
+        if (!nm) return null;
+        return {
+          name: String(nm),
+          lat: pLat,
+          lon: pLon,
+          tier: j.city ? 'town' : 'suburb',
+          pop: 0
+        };
+      }).catch(function () { return null; });
+    })).then(function (arr) {
+      return arr.filter(Boolean);
+    });
+  }
+
+  function fetchMapPlaces(lat, lon, radiusMi, excludeName) {
+    var b = regionalBounds(lat, lon, radiusMi);
+    var ex = excludeName ? String(excludeName).trim().toLowerCase() : '';
+    var key = 'homeWallDisplay.places2.' + lat.toFixed(2) + ',' + lon.toFixed(2) + ':' + b.radiusMi + (ex ? ':' + ex : '');
+    var mem = getMem(key, 6 * 3600000);
+    if (mem && mem.length) return Promise.resolve(mem);
+    var saved = lsGet(key, 14 * 86400000);
+    if (saved && saved.length) return Promise.resolve(setMem(key, saved));
+
+    var s = b.south.toFixed(3), n = b.north.toFixed(3);
+    var w = clamp(b.west, -180, 180).toFixed(3), e = clamp(b.east, -180, 180).toFixed(3);
+    var odsUrl = 'https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/geonames-all-cities-with-a-population-1000/records' +
+      '?select=name,population,coordinates&limit=80&order_by=population%20desc&where=' +
+      encodeURIComponent('in_bbox(coordinates,' + s + ',' + w + ',' + n + ',' + e + ')');
+
+    var finalize = function (rawList) {
+      var clean = declutterMapPlaces(rawList, lat, lon, b.radiusMi, 18, excludeName);
+      if (clean.length) {
+        lsSet(key, clean);
+        setMem(key, clean);
+      }
+      return clean;
+    };
+
+    return fetchJson(odsUrl, 7000)
+      .then(function (j) {
+        return ((j && j.results) || []).map(function (r) {
+          if (!r || !r.coordinates || !isFinite(r.coordinates.lat) || !isFinite(r.coordinates.lon)) return null;
+          var pop = Number(r.population) || 0;
+          return {
+            name: r.name,
+            lat: Number(r.coordinates.lat),
+            lon: Number(r.coordinates.lon),
+            pop: pop,
+            tier: pop >= 50000 ? 'city' : 'town'
+          };
+        }).filter(Boolean);
+      }, function () { return []; })
+      .then(function (list) {
+        if (list.length >= 3) return finalize(list);
+        return bigDataCloudFallbackPlaces(lat, lon, b).then(function (fb) {
+          return finalize(list.concat(fb));
+        });
+      })
+      .catch(function () { return []; });
+  }
+
+  function precipEffectParams(opts) {
+    var o = opts || {};
+    var snowAmt = clamp(Math.max(o.snow || 0, o.snowCm ? Math.min(1, o.snowCm / 2.5) : 0), 0, 1);
+    var rainAmt = clamp(Math.max(o.rain || 0, (o.drizzle || 0) * 0.55, o.precipMm ? Math.min(1, o.precipMm / 6) : 0), 0, 1);
+    if (o.tempC != null && o.tempC <= 0 && rainAmt > 0 && snowAmt === 0) {
+      snowAmt = rainAmt;
+      rainAmt = 0;
+    }
+    if (rainAmt === 0 && snowAmt === 0 && o.isDemo && !o.isDryDemo) {
+      if ((o.gridSnow || 0) > 0.05 && (o.gridSnow || 0) >= (o.gridPrecip || 0) * 0.4) {
+        snowAmt = clamp((o.gridSnow || 0) / 3, 0, 0.45);
+      } else if ((o.gridPrecip || 0) > 0.05) {
+        rainAmt = clamp((o.gridPrecip || 0) / 6, 0, 0.45);
+      }
+    }
+    var nScale = o.night ? 0.5 : 1;
+    if (snowAmt >= rainAmt && snowAmt > 0.02) {
+      return {
+        kind: 'snow',
+        intensity: snowAmt,
+        count: Math.round((28 + snowAmt * 210) * nScale),
+        sizeMin: 0.9,
+        sizeMax: +(1.5 + snowAmt * 1.6).toFixed(2),
+        alpha: +(0.32 + snowAmt * 0.46).toFixed(2),
+        fallSpeed: Math.round(22 + snowAmt * 34),
+        rippleMaxCount: 0
+      };
+    }
+    if (rainAmt > 0.02) {
+      return {
+        kind: 'rain',
+        intensity: rainAmt,
+        count: Math.round((24 + rainAmt * 220) * nScale),
+        dropLen: +(4.5 + rainAmt * 13).toFixed(1),
+        dropWidth: +(0.65 + rainAmt * 0.65).toFixed(2),
+        dropAlpha: +(0.18 + rainAmt * 0.44).toFixed(2),
+        dropSpeed: Math.round(240 + rainAmt * 520),
+        rippleMaxCount: Math.round((14 + rainAmt * 56) * (o.night ? 0.55 : 1)),
+        rippleMaxR: +(7 + rainAmt * 28).toFixed(1),
+        rippleAlpha: +(0.14 + rainAmt * 0.44).toFixed(2),
+        rippleLineW: +(0.65 + rainAmt * 0.75).toFixed(2),
+        rippleSpeed: +(16 + rainAmt * 38).toFixed(1),
+        rippleRings: rainAmt >= 0.65 ? 2 : 1
+      };
+    }
+    return { kind: 'none', intensity: 0, count: 0, rippleMaxCount: 0 };
+  }
+
   /* ================= Regional 5x3 Weather Grid & Contours ================= */
   function sampleGrid(arr, nx, ny, u, v) {
     if (!arr || !arr.length) return 0;
@@ -1410,39 +1802,43 @@
     }).filter(function (g) { return g.segs.length > 0; });
   }
 
-  function demoRegionalGrid(units) {
+  function demoRegionalGrid(units, radiusMi) {
+    var rMi = clamp(Number(radiusMi) || 100, 5, 1000);
+    var sf = clamp(Math.pow(rMi / 100, 0.45), 0.35, 2.2);
     var nx = 5, ny = 3, f = units === 'f';
     var temp = [], precip = [], rain = [], snow = [], cloud = [], windSpd = [], windDir = [], press = [];
     for (var r = 0; r < ny; r++) {
       for (var c = 0; c < nx; c++) {
         var u = c / (nx - 1) - 0.5, v = r / (ny - 1) - 0.5;
-        var tC = 17.5 + u * 5.2 + v * 6.5 + Math.sin(u * 3) * 1.4;
+        var tC = 17.5 + (u * 5.2 + v * 6.5 + Math.sin(u * 3 * sf) * 1.4) * sf;
         temp.push(f ? tC * 1.8 + 32 : tC);
-        var band = Math.max(0, 1 - Math.abs((u * 0.8 - v * 0.9) * 2.1));
+        var band = Math.max(0, 1 - Math.abs((u * 0.8 - v * 0.9) * (2.1 * Math.max(0.55, sf))));
         var pr = Math.round(band * 2.8 * 10) / 10;
         precip.push(pr); rain.push(pr); snow.push(0);
         cloud.push(clamp(25 + band * 68, 10, 98));
         var ang = (Math.atan2(v + 0.15, u - 0.1) * DEG + 115 + 360) % 360;
         windDir.push(ang);
-        windSpd.push((12 + Math.hypot(u, v) * 26) * (f ? 0.621 : 1));
-        press.push(1015 + (u * 5.5 - v * 4.5) + Math.cos(u * 2.5) * 2.5);
+        windSpd.push((12 + Math.hypot(u, v) * 26 * sf) * (f ? 0.621 : 1));
+        press.push(1015 + ((u * 5.5 - v * 4.5) + Math.cos(u * 2.5 * sf) * 2.5) * sf);
       }
     }
-    return { nx: nx, ny: ny, temp: temp, precip: precip, rain: rain, snow: snow, cloud: cloud, windSpd: windSpd, windDir: windDir, press: press, units: units };
+    return { nx: nx, ny: ny, temp: temp, precip: precip, rain: rain, snow: snow, cloud: cloud, windSpd: windSpd, windDir: windDir, press: press, units: units, radiusMi: rMi };
   }
 
-  function fetchRegionalGrid(lat, lon, units) {
-    var k = 'grid:' + cityKey(lat, lon) + ':' + units;
+  function fetchRegionalGrid(lat, lon, units, radiusMi) {
+    var b = regionalBounds(lat, lon, radiusMi);
+    var k = 'grid:' + cityKey(lat, lon) + ':' + units + ':' + b.radiusMi;
     var cached = getMem(k, 20 * 60000);
     if (cached) return Promise.resolve(cached);
-    var nx = 5, ny = 3, dLat = 1.0;
-    var dLon = 1.0 / Math.max(0.35, Math.cos(lat * RAD));
+    var nx = 5, ny = 3, dLat = b.halfLatDeg;
+    var dLon = b.halfLonDeg / 2;
     var lats = [], lons = [];
     for (var r = 0; r < ny; r++) {
-      var la = lat + (1 - r) * dLat; // row 0 = North, row 2 = South
+      var la = clamp(lat + (1 - r) * dLat, -85, 85); // row 0 = North, row 2 = South
       for (var c = 0; c < nx; c++) {
+        var lo = ((lon + (c - 2) * dLon + 540) % 360) - 180;
         lats.push(la.toFixed(3));
-        lons.push((lon + (c - 2) * dLon).toFixed(3));
+        lons.push(lo.toFixed(3));
       }
     }
     var u = 'https://api.open-meteo.com/v1/forecast?latitude=' + lats.join(',') + '&longitude=' + lons.join(',') +
@@ -1450,7 +1846,7 @@
       (units === 'f' ? '&temperature_unit=fahrenheit&wind_speed_unit=mph' : '');
     return fetchJson(u, 8000).then(function (arr) {
       if (!Array.isArray(arr) || arr.length < nx * ny) return null;
-      var g = { nx: nx, ny: ny, temp: [], precip: [], rain: [], snow: [], cloud: [], windSpd: [], windDir: [], press: [], units: units };
+      var g = { nx: nx, ny: ny, temp: [], precip: [], rain: [], snow: [], cloud: [], windSpd: [], windDir: [], press: [], units: units, radiusMi: b.radiusMi };
       for (var i = 0; i < nx * ny; i++) {
         var cur = (arr[i] && arr[i].current) || {};
         g.temp.push(cur.temperature_2m != null ? cur.temperature_2m : (units === 'f' ? 60 : 15));
@@ -1523,15 +1919,114 @@
     };
   }
 
+  function buildWindField(grid, fw, fh) {
+    var w = Math.max(4, fw || 48);
+    var h = Math.max(4, fh || 28);
+    var n = w * h;
+    var vx = new Float32Array(n);
+    var vy = new Float32Array(n);
+    var spd = new Float32Array(n);
+    var scale = grid && grid.units === 'f' ? 1.60934 : 1;
+    var maxSpd = 0;
+    for (var j = 0; j < h; j++) {
+      var v = j / (h - 1);
+      for (var i = 0; i < w; i++) {
+        var u = i / (w - 1);
+        var s = sampleWind(grid, u, v);
+        var x = s.vx * scale;
+        var y = s.vy * scale;
+        var sp = s.spd * scale;
+        if (sp < 3) {
+          var k = sp > 0.01 ? 3 / sp : 0;
+          if (k > 0) { x *= k; y *= k; }
+          else { x = 3; y = 0; }
+          sp = 3;
+        }
+        var idx = j * w + i;
+        vx[idx] = x;
+        vy[idx] = y;
+        spd[idx] = sp;
+        if (sp > maxSpd) maxSpd = sp;
+      }
+    }
+    return { fw: w, fh: h, vx: vx, vy: vy, spd: spd, maxSpd: maxSpd };
+  }
+
+  function buildPressureField(grid, fw, fh) {
+    var w = Math.max(4, fw || 40);
+    var h = Math.max(4, fh || 24);
+    var rMi = clamp(Number(grid && grid.radiusMi) || 100, 5, 1000);
+    var arr = (grid && grid.press) || [];
+    var nx = (grid && grid.nx) || 5, ny = (grid && grid.ny) || 3;
+    var n = w * h;
+    var p = new Float32Array(n);
+    var gx = new Float32Array(n);
+    var gy = new Float32Array(n);
+    var mag = new Float32Array(n);
+    var pMin = Infinity, pMax = -Infinity, hiU = 0.5, hiV = 0.5, loU = 0.5, loV = 0.5;
+    for (var j = 0; j < h; j++) {
+      var v = j / (h - 1);
+      for (var i = 0; i < w; i++) {
+        var u = i / (w - 1);
+        var val = sampleGrid(arr, nx, ny, u, v);
+        var idx = j * w + i;
+        p[idx] = val;
+        if (val > pMax) { pMax = val; hiU = u; hiV = v; }
+        if (val < pMin) { pMin = val; loU = u; loV = v; }
+      }
+    }
+    var spanXMi = 2 * rMi;
+    var spanYMi = 1.2 * rMi;
+    var dxMi = spanXMi / (w - 1);
+    var dyMi = spanYMi / (h - 1);
+    var maxMag = 0, peakIdx = 0;
+    for (var j2 = 0; j2 < h; j2++) {
+      var jU = Math.max(0, j2 - 1), jD = Math.min(h - 1, j2 + 1);
+      var spanY = (jD - jU) * dyMi;
+      for (var i2 = 0; i2 < w; i2++) {
+        var iL = Math.max(0, i2 - 1), iR = Math.min(w - 1, i2 + 1);
+        var spanX = (iR - iL) * dxMi;
+        var idx2 = j2 * w + i2;
+        // High -> Low pressure gradient force in hPa / 100 mi
+        var ddx = -((p[j2 * w + iR] - p[j2 * w + iL]) / spanX) * 100;
+        var ddy = -((p[jD * w + i2] - p[jU * w + i2]) / spanY) * 100;
+        var m = Math.hypot(ddx, ddy);
+        gx[idx2] = ddx;
+        gy[idx2] = ddy;
+        mag[idx2] = m;
+        if (m > maxMag) { maxMag = m; peakIdx = idx2; }
+      }
+    }
+    var peakU = (peakIdx % w) / (w - 1);
+    var peakV = Math.floor(peakIdx / w) / (h - 1);
+    var gradDirDeg = maxMag > 1e-4 ? ((Math.atan2(gx[peakIdx], -gy[peakIdx]) * DEG) % 360 + 360) % 360 : 0;
+    return {
+      fw: w, fh: h, p: p, gx: gx, gy: gy, mag: mag,
+      pMin: pMin, pMax: pMax, maxMag: maxMag,
+      peakU: peakU, peakV: peakV, hiU: hiU, hiV: hiV, loU: loU, loV: loV,
+      gradDirDeg: gradDirDeg, radiusMi: rMi
+    };
+  }
+
   var api = {
     PULSE_MODULES: PULSE_MODULES,
     PULSE_DEF: PULSE_DEF,
     BG_MODES: BG_MODES,
+    BG_RADII: BG_RADII,
+    STAR_CAT: STAR_CAT,
+    CONSTELLATIONS: CONSTELLATIONS,
+    regionalBounds: regionalBounds,
+    projectToMap: projectToMap,
+    declutterMapPlaces: declutterMapPlaces,
+    demoMapPlaces: demoMapPlaces,
+    fetchMapPlaces: fetchMapPlaces,
+    precipEffectParams: precipEffectParams,
     haversineKm: haversineKm,
     bearingDeg: bearingDeg,
     compassPoint: compassPoint,
     fmtDist: fmtDist,
     astroState: astroState,
+    computeStarMap: computeStarMap,
     sunsetScore: sunsetScore,
     skyNightScore: skyNightScore,
     homeAdvisor: homeAdvisor,
@@ -1548,6 +2043,8 @@
     svgWindowGlyph: svgWindowGlyph,
     sampleGrid: sampleGrid,
     sampleWind: sampleWind,
+    buildWindField: buildWindField,
+    buildPressureField: buildPressureField,
     contourSegments: contourSegments,
     demoRegionalGrid: demoRegionalGrid,
     fetchRegionalGrid: fetchRegionalGrid,
