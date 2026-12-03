@@ -11,6 +11,15 @@
             can do now, and where in the app. */
 var RELEASE_NOTES = [
   {
+    id: '2026-12-02-c',
+    date: '2026-12-02',
+    title: 'Separated Wind Streamers & Custom Front-Page Panels',
+    items: [
+      { kind: 'changed', text: 'Separated Wind Streamers into its own card, with Humidity, UV index, Pressure, Feels like, Sunrise & Sunset in a dedicated Conditions card.' },
+      { kind: 'added', text: 'New Settings → Panels tab lets you choose which panels appear on the front page, with a floating ⚙ Settings shortcut if you hide the App Dock.' }
+    ]
+  },
+  {
     id: '2026-12-02-b',
     date: '2026-12-02',
     title: 'Real star sky, pressure gradient & map zoom',

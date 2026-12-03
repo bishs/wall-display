@@ -361,3 +361,16 @@ test('computeStarMap projects hemisphere-accurate stars and constellation lines'
   assert.equal(south.stars.find(s => s.id === 'polaris'), undefined);
   assert.ok(south.stars.some(s => s.id === 'acrux' || s.id === 'alphacen' || s.id === 'canopus'));
 });
+
+test('PANEL_DEFS and normalizeHiddenPanels cover all 9 selectable front-page panels safely', () => {
+  const ids = Pulse.PANEL_DEFS.map(p => p.id);
+  assert.equal(ids.length, 9);
+  for (const req of ['head', 'adv', 'hourly', 'pulse', 'wind', 'details', 'fc', 'notes', 'dock']) {
+    assert.ok(ids.includes(req), `Missing panel definition: ${req}`);
+  }
+  assert.deepEqual(Pulse.normalizeHiddenPanels(null), {});
+  assert.deepEqual(
+    Pulse.normalizeHiddenPanels({ wind: true, details: false, bogus: true, dock: true }),
+    { wind: true, dock: true }
+  );
+});

@@ -34,6 +34,28 @@
 
   var BG_RADII = [10, 25, 50, 100, 250, 500];
 
+  var PANEL_DEFS = [
+    { id: 'head', icon: '🕒', name: 'Clock & Now', desc: 'Time, date, greeting, and current temperature' },
+    { id: 'adv', icon: '⚠️', name: 'Alerts & Advisories', desc: 'Weather warnings and Local Pulse highlights' },
+    { id: 'hourly', icon: '📈', name: 'Hourly Forecast', desc: '12-hour temperature curve and rain chance' },
+    { id: 'pulse', icon: '✨', name: 'Local Pulse', desc: 'Mix-and-match sky, wildlife, air, nearby & climate cards' },
+    { id: 'wind', icon: '🌬️', name: 'Wind Streamers', desc: 'Live animated wind ribbons, compass & gusts' },
+    { id: 'details', icon: '💧', name: 'Conditions', desc: 'Humidity, UV index, pressure, feels like, sunrise & sunset' },
+    { id: 'fc', icon: '📅', name: '5-Day Forecast', desc: 'Multi-day highs, lows & precipitation chances' },
+    { id: 'notes', icon: '📝', name: 'Notes', desc: 'Household checklist cleared each morning' },
+    { id: 'dock', icon: '📱', name: 'App Dock', desc: 'Quick-launch app tiles and Settings shortcut' }
+  ];
+
+  function normalizeHiddenPanels(hideObj) {
+    var out = {};
+    if (!hideObj || typeof hideObj !== 'object') return out;
+    for (var i = 0; i < PANEL_DEFS.length; i++) {
+      var id = PANEL_DEFS[i].id;
+      if (hideObj[id] === true) out[id] = true;
+    }
+    return out;
+  }
+
   var RAD = Math.PI / 180;
   var DEG = 180 / Math.PI;
   var PTS16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
@@ -2013,6 +2035,8 @@
     PULSE_DEF: PULSE_DEF,
     BG_MODES: BG_MODES,
     BG_RADII: BG_RADII,
+    PANEL_DEFS: PANEL_DEFS,
+    normalizeHiddenPanels: normalizeHiddenPanels,
     STAR_CAT: STAR_CAT,
     CONSTELLATIONS: CONSTELLATIONS,
     regionalBounds: regionalBounds,

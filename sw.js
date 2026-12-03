@@ -7,7 +7,7 @@
    Never call skipWaiting() on install: that would swap the version in the middle of the user's work.
    Weather and other data requests are not kept here; the page handles those.
    stamp.py sets BUILD before each release. */
-const BUILD='20261203-024931';
+const BUILD='20261203-050900';
 const CACHE='wd-'+BUILD;
 const FILES=['./','./index.html','./pulse.js','./release-notes.js','./whatsnew.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 
