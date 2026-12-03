@@ -15,7 +15,11 @@
 <meta name="apple-mobile-web-app-title" content="Wall Display">
 <style>
   :root{color-scheme:dark;--ink:#fff;--dim:rgba(255,255,255,.68);--faint:rgba(255,255,255,.14);--glass:rgba(12,18,30,.30);--edge:rgba(255,255,255,.16);
-    --acc:#9fd8ff;--warm:#ffd58a;--r:24px;--gap:14px}
+    --acc:#9fd8ff;--warm:#ffd58a;--r:24px;--gap:14px;--cs:1}
+  body[data-clock-size="s"]{--cs:.78}
+  body[data-clock-size="m"]{--cs:1}
+  body[data-clock-size="l"]{--cs:1.22}
+  body[data-clock-size="xl"]{--cs:1.44}
   *{box-sizing:border-box;margin:0}
   html,body{height:100%;background:#0b1026}
   body{color:var(--ink);font:16px/1.35 system-ui,Roboto,"Segoe UI",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;
@@ -23,11 +27,11 @@
   /* keep content clear of the iPhone/iPad status bar and screen corners (0 on most tablets) */
   body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   #sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
-  /* night dimming layer: in front of everything (taps pass through), below the settings box */
-  #dimmer{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:8;transition:opacity 3s}
+  /* night dimming layer: in front of everything (taps pass through), below Settings & refresh */
+  #dimmer{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:1800;transition:opacity 3s}
   body.night #dimmer,#dimmer.preview{opacity:var(--ndim,.55)}
   #dimmer.preview{transition:none}
-  #refresh{position:fixed;inset:0;z-index:9;display:none;background:#000;transition:background 1.5s linear}
+  #refresh{position:fixed;inset:0;z-index:1900;display:none;background:#000;transition:background 1.5s linear}
   #refresh.on{display:block}
   body.night{--ink:#e9d2ae;--dim:rgba(233,210,174,.6);--acc:#d9a46a;--warm:#d9a46a}
 
@@ -43,13 +47,13 @@
 
   /* header: clock + now, straight on the sky */
   #head{grid-area:head;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:0 6px 4px}
-  #time{font-size:clamp(92px,20vw,210px);font-weight:600;letter-spacing:-.02em;line-height:.9;font-variant-numeric:tabular-nums}
+  #time{font-size:calc(clamp(92px,20vw,210px) * var(--cs,1));font-weight:600;letter-spacing:-.02em;line-height:.9;font-variant-numeric:tabular-nums}
   #time .s{font-size:.28em;color:var(--dim);letter-spacing:0;margin-left:.12em}
-  #date{font-size:clamp(18px,3.3vw,28px);color:var(--dim);margin-top:8px}
-  #greet{font-size:clamp(15px,2.4vw,20px);color:var(--warm);margin-top:6px}
+  #date{font-size:calc(clamp(18px,3.3vw,28px) * var(--cs,1));color:var(--dim);margin-top:8px}
+  #greet{font-size:calc(clamp(15px,2.4vw,20px) * var(--cs,1));color:var(--warm);margin-top:6px}
   #nowBox{text-align:right;cursor:pointer}
   #nowIcon{display:flex;justify-content:flex-end}
-  #nowTemp{font-size:clamp(64px,13vw,130px);font-weight:600;line-height:.95;letter-spacing:-.03em}
+  #nowTemp{font-size:calc(clamp(64px,13vw,130px) * var(--cs,1));font-weight:600;line-height:.95;letter-spacing:-.03em}
   #nowTxt{color:var(--dim);font-size:15px;margin-top:4px}
   #place{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-top:6px}
   @media (orientation:landscape){#head{flex-direction:column;align-items:flex-start;justify-content:center}#nowBox{text-align:left;margin-top:18px}#nowIcon{justify-content:flex-start}}
@@ -92,7 +96,7 @@
   #bigStrm{position:fixed;left:50%;top:50%;width:min(62vw,62vh);height:min(62vw,62vh);--dx:0px;--dy:0px;
     transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy)));z-index:3;pointer-events:none;display:none;opacity:.92}
   body.windFolded #bigStrm{display:block;pointer-events:auto;cursor:grab;touch-action:none}
-  #bigStrm.dragging{cursor:grabbing;z-index:50;opacity:1}
+  #bigStrm.dragging{cursor:grabbing;z-index:600;opacity:1}
   #wSpd{font-size:40px;font-weight:200;line-height:1}
   #wSpd small{font-size:14px;color:var(--dim);margin-left:4px}
   #wDesc{color:var(--warm);font-size:14px;margin-top:4px}
@@ -138,7 +142,7 @@
   body.night .app .ico{filter:brightness(.55)}
 
   /* settings */
-  #set{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10;text-shadow:none}
+  #set{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:2000;text-shadow:none}
   #set.open{display:flex}
   #set .glass{width:min(94vw,560px);max-height:94vh;overflow-y:auto;background:rgba(16,22,34,.92);color:#eef2f6;padding:20px 22px}
   .tabs{display:flex;gap:6px;margin:10px 0 14px;border-bottom:1px solid #232c38;padding-bottom:10px;flex-wrap:wrap}
@@ -248,8 +252,8 @@
     body.cinema #wrap{grid-template-columns:1fr 1.25fr;grid-template-rows:1fr auto;
       grid-template-areas:"head pulse" "adv pulse"}
     body.cinema #head{justify-content:center}
-    body.cinema #time{font-size:min(20vh,175px)}
-    body.cinema #nowTemp{font-size:min(14vh,120px)}
+    body.cinema #time{font-size:calc(min(20vh,175px) * var(--cs,1))}
+    body.cinema #nowTemp{font-size:calc(min(14vh,120px) * var(--cs,1))}
     body.cinema #pulse{padding:22px 24px}
   }
   @media (max-width:600px){
@@ -267,7 +271,7 @@
     body.tv #details{padding-bottom:58px}
     body.tv #compass{width:min(170px,21vh);height:min(170px,21vh)}
   }
-  #tvBar{position:fixed;right:18px;bottom:18px;z-index:12;display:flex;gap:8px;padding:8px 10px;border-radius:999px;
+  #tvBar{position:fixed;right:18px;bottom:18px;z-index:1600;display:flex;gap:8px;padding:8px 10px;border-radius:999px;
     background:rgba(14,20,34,.86);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px);transition:opacity .5s}
   #tvBar[hidden]{display:none}
   body.tv-idle #tvBar{opacity:0;pointer-events:none}
@@ -289,7 +293,7 @@
   .acc{background:#9fd8ff!important;color:#001!important;font-weight:600}
   /* update bar and "What's new" box: at the bottom, above the panels and the dock, but under the
      night dimmer, the 3:00 colour refresh and Settings. They never cover the page. */
-  #tray{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;
+  #tray{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1700;
     width:min(94vw,560px);display:flex;flex-direction:column;gap:8px;pointer-events:none;text-shadow:none}
   #tray>*{pointer-events:auto;background:rgba(16,22,34,.94);color:#eef2f6;border:1px solid #2a3442;border-radius:16px;
     box-shadow:0 8px 30px rgba(0,0,0,.45)}
@@ -313,7 +317,7 @@
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;line-height:1.4;
     transition:opacity .25s,background .2s,color .2s;text-shadow:none}
   #bgBadge:hover,#bgBadge:active{color:rgba(255,255,255,.92);background:rgba(14,22,38,.62)}
-  #bgZoomPop{position:fixed;z-index:25;min-width:224px;max-width:min(92vw,290px);padding:12px 13px;border-radius:16px;
+  #bgZoomPop{position:fixed;z-index:1500;min-width:224px;max-width:min(92vw,290px);padding:12px 13px;border-radius:16px;
     background:rgba(14,20,34,.92);border:1px solid rgba(255,255,255,.18);box-shadow:0 14px 36px rgba(0,0,0,.55);
     backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);text-shadow:none;display:none}
   #bgZoomPop.open{display:block}
@@ -335,12 +339,12 @@
   @media (orientation:landscape){
     #wrap{padding:var(--gap) var(--gap) calc(var(--gap) + 14px);grid-template-columns:1.02fr 1.18fr 1fr;grid-template-rows:auto auto auto minmax(0,1fr) auto;
       grid-template-areas:"head hourly hourly" "head pulse wind" "adv pulse details" "notes pulse fc" "dock dock dock"}
-    #time{font-size:min(14.5vh,132px)}
-    #date{font-size:19px;margin-top:4px}
-    #greet{font-size:15px;margin-top:2px}
+    #time{font-size:calc(min(14.5vh,132px) * var(--cs,1))}
+    #date{font-size:calc(19px * var(--cs,1));margin-top:4px}
+    #greet{font-size:calc(15px * var(--cs,1));margin-top:2px}
     #head{flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:0 4px}
     #nowBox{display:grid;grid-template-columns:auto auto;grid-template-areas:"ic tp" "tx tx" "pl pl";align-items:center;column-gap:12px;text-align:left;margin-top:6px}
-    #nowIcon{grid-area:ic}#nowTemp{grid-area:tp;font-size:min(10.5vh,86px)}#nowTxt{grid-area:tx}#place{grid-area:pl;margin-top:2px}
+    #nowIcon{grid-area:ic}#nowTemp{grid-area:tp;font-size:calc(min(10.5vh,86px) * var(--cs,1))}#nowTxt{grid-area:tx}#place{grid-area:pl;margin-top:2px}
     #nowIcon svg{width:46px;height:46px}
     #adv{align-items:flex-start;min-height:0;padding:10px 14px}
     #advTxt{font-size:14.5px}#advTxt small{display:block;margin:2px 0 0}
@@ -376,7 +380,7 @@
   }
   @media (max-height:500px) and (orientation:landscape){
     #wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head adv" "pulse pulse" "hourly hourly" "wind details" "fc fc" "notes notes" "dock dock"}
-    #time{font-size:84px}
+    #time{font-size:calc(84px * var(--cs,1))}
     #compass{width:130px;height:130px}
   }
 
@@ -399,12 +403,12 @@
   #wrap>section.dragging>.lbl{cursor:grabbing}
   #head:not(.folded)>.fold{right:auto;left:50%;margin-left:-13px}
   #adv{align-self:start}
-  #wrap>section.dragging{z-index:50;opacity:.88;box-shadow:0 14px 40px rgba(0,0,0,.55);transition:none}
+  #wrap>section.dragging{z-index:600;opacity:.88;box-shadow:0 14px 40px rgba(0,0,0,.55);transition:none}
   #wrap>section.droptarget{outline:2px dashed var(--acc);outline-offset:-3px}
-  #snapGrid{position:fixed;inset:0;pointer-events:none;z-index:45;opacity:0;transition:opacity .15s;
+  #snapGrid{position:fixed;inset:0;pointer-events:none;z-index:890;opacity:0;transition:opacity .15s;
     background-image:radial-gradient(rgba(159,216,255,.28) 1px,transparent 1px);background-size:16px 16px;background-position:14px 14px}
   body.is-dragging #snapGrid{opacity:1}
-  #snapV,#snapH{position:fixed;pointer-events:none;z-index:46;display:none;background:rgba(159,216,255,.85);box-shadow:0 0 8px rgba(159,216,255,.75)}
+  #snapV,#snapH{position:fixed;pointer-events:none;z-index:900;display:none;background:rgba(159,216,255,.85);box-shadow:0 0 8px rgba(159,216,255,.75)}
   #snapV{top:0;bottom:0;width:1px}
   #snapH{left:0;right:0;height:1px}
 </style>
@@ -514,8 +518,16 @@
       </div>
       <div id="cityRes"></div>
       <div class="hint" id="cityNow"></div>
+      <label class="chk-row"><input id="autoLoc" type="checkbox"> Auto-update location when moving (GPS)</label>
+      <div id="autoLocOpts" style="display:none;padding-left:26px">
+        <label class="chk-row" style="margin-top:6px!important"><input id="autoLocMobileOnly" type="checkbox"> Only on mobile / touch devices</label>
+        <label for="autoLocMi">Update location after moving</label>
+        <select id="autoLocMi"><option value="1">1 mile (neighborhood)</option><option value="3">3 miles (driving)</option><option value="10">10 miles (road trip)</option></select>
+        <div class="hint" id="autoLocStatus"></div>
+      </div>
       <div class="row">
         <div><label for="clockFmt">Clock</label><select id="clockFmt"><option value="24">24-hour</option><option value="12">12-hour</option></select></div>
+        <div><label for="clockSize">Clock size</label><select id="clockSize"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option><option value="xl">Extra Large</option></select></div>
         <div><label for="units">Units</label><select id="units"><option value="c">°C, km/h</option><option value="f">°F, mph</option></select></div>
       </div>
       <label for="bgMode">Background visualization</label>
@@ -623,14 +635,40 @@
 <script>
 const $=s=>document.querySelector(s);
 const Q=new URLSearchParams(location.search);
-const DEF={city:null,clock:'24',units:'c',bg:'sky',bgRadius:100,hide:{},nStart:'22:00',nEnd:'07:00',nDim:55,notes:[],pulse:Object.assign({},Pulse.PULSE_DEF)};
+const DEF={city:null,clock:'24',clockSize:'m',units:'c',bg:'sky',bgRadius:100,hide:{},autoLoc:false,autoLocMobileOnly:true,autoLocMi:3,cinema:false,pulseActive:[],nStart:'22:00',nEnd:'07:00',nDim:55,notes:[],pulse:Object.assign({},Pulse.PULSE_DEF)};
 /* stored under an unusual name, because all pages on one github.io address share storage.
-   The first time, it takes the data saved under the old name 'wd'. */
-const KEY='homeWallDisplay.v1';
-let S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('wd')||'{}'));
-S.pulse=Object.assign({},Pulse.PULSE_DEF,S.pulse||{});
+   Keeps a localStorage backup copy plus IndexedDB mirror so settings survive updates. */
+const KEY='homeWallDisplay.v1',BAK_KEY='homeWallDisplay.v1.bak';
+function readSavedJson(){
+  for(const k of [KEY,BAK_KEY,'wd']){
+    try{const r=localStorage.getItem(k);if(r){const o=JSON.parse(r);if(o&&typeof o==='object')return o}}catch(e){}
+  }
+  return null;
+}
+function idbOp(mode,fn){
+  try{
+    if(typeof indexedDB==='undefined')return Promise.resolve(null);
+    return new Promise(res=>{
+      const req=indexedDB.open('homeWallDisplayDB',1);
+      req.onupgradeneeded=()=>{try{req.result.createObjectStore('kv')}catch(e){}};
+      req.onsuccess=()=>{
+        try{
+          const db=req.result,tx=db.transaction('kv',mode);
+          fn(tx.objectStore('kv'),v=>{db.close();res(v)});
+          tx.onabort=()=>{db.close();res(null)};
+        }catch(e){res(null)}
+      };
+      req.onerror=()=>res(null);
+    });
+  }catch(e){return Promise.resolve(null)}
+}
+let S=Pulse.mergeSettings(DEF,readSavedJson());
 S.hide=Pulse.normalizeHiddenPanels(S.hide);
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+document.body.dataset.clockSize=S.clockSize||'m';
+const save=()=>{
+  try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);localStorage.setItem(BAK_KEY,j)}catch(e){}
+  idbOp('readwrite',(st,done)=>{st.put(JSON.stringify(S),'settings').onsuccess=()=>done(true)});
+};
 let tvMode=Q.get('tv')==='1',bgPreview=Q.get('bg')||null;
 let bgRadiusPreview=(()=>{const r=+Q.get('radius');return isFinite(r)&&r>=5&&r<=1000?r:null})();
 {
@@ -690,10 +728,15 @@ const cv=$('#sky'),g=cv.getContext('2d');let W=0,H=0;
 const RES=+(Q.get('res')||.7);
 const windTrail=document.createElement('canvas'),windTrailCtx=windTrail.getContext('2d');
 let windTrailReady=false,liveStarMap=null,starMapKey='',starMapAt=0;
+const mapAspect=()=>clamp(W/Math.max(H,1),.35,3);
+let lastMapAspect=0;
 function resize(){
   W=innerWidth;H=innerHeight;
   cv.width=Math.round(W*RES);cv.height=Math.round(H*RES);
   windTrail.width=cv.width;windTrail.height=cv.height;windTrailReady=false;liveStarMap=null;
+  const a=mapAspect();
+  if(lastMapAspect&&Math.abs(a-lastMapAspect)>.12&&typeof refreshRegionalMap==='function'){lastMapAspect=a;refreshRegionalMap()}
+  else lastMapAspect=a;
 }
 addEventListener('resize',resize);resize();
 
@@ -724,7 +767,7 @@ function ensureStarMap(){
   }
   return liveStarMap;
 }
-let streaks=[],drops=[],flakes=[];
+let drops=[],flakes=[];
 let flash=0,bolt=null,nextBolt=3;
 
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -761,8 +804,8 @@ function frame(now){
 
 /* ================= Multi-Mode Weather Maps (Wind Particles / Rain / Temp / Pressure) ================= */
 const activeRadius=()=>bgRadiusPreview||S.bgRadius||100;
-let bgGrid=Pulse.demoRegionalGrid(S.units,activeRadius()),bgCache={key:'',off:null,contours:[],labels:[],meta:null};
-let mapPlaces=Pulse.demoMapPlaces(activeRadius()),knownPlaces=[],mapReqId=0;
+let bgGrid=Pulse.demoRegionalGrid(S.units,activeRadius(),mapAspect()),bgCache={key:'',off:null,contours:[],labels:[],meta:null};
+let mapPlaces=Pulse.demoMapPlaces(activeRadius(),mapAspect()),knownPlaces=[],mapReqId=0;
 let windField=null,windGlow=null,lastBgBadge='';
 const precipDrops=[],precipRipples=[],precipFlakes=[];
 const BG_NAMES={sky:'Live Sky',wind:'Wind Particles',precip:'Rain & Snow',temp:'Temperature Map',press:'Pressure Isobars'};
@@ -784,8 +827,8 @@ let pressField=null;
 const pressFilaments=[...Array(220)].map(()=>({u:Math.random(),v:Math.random(),age:Math.random()*3,life:2+Math.random()*2.5,seed:Math.random()*6.28}));
 function ensurePressField(){
   if(pressField)return pressField;
-  const gr=bgGrid||Pulse.demoRegionalGrid(S.units,activeRadius());
-  pressField=Pulse.buildPressureField(gr,40,24);
+  const a=mapAspect(),gr=bgGrid||Pulse.demoRegionalGrid(S.units,activeRadius(),a);
+  pressField=Pulse.buildPressureField(gr,a<1?24:40,a<1?40:24);
   return pressField;
 }
 
@@ -809,9 +852,9 @@ const wpBuckets=[[],[],[],[],[]];
 
 function ensureWindField(){
   if(windField)return windField;
-  const gr=bgGrid||Pulse.demoRegionalGrid(S.units,activeRadius());
-  windField=Pulse.buildWindField(gr,48,28);
-  const gw=96,gh=54,gc=document.createElement('canvas');gc.width=gw;gc.height=gh;
+  const a=mapAspect(),isPort=a<1,gr=bgGrid||Pulse.demoRegionalGrid(S.units,activeRadius(),a);
+  windField=Pulse.buildWindField(gr,isPort?28:48,isPort?48:28);
+  const gw=isPort?54:96,gh=isPort?96:54,gc=document.createElement('canvas');gc.width=gw;gc.height=gh;
   const gx=gc.getContext('2d'),img=gx.createImageData(gw,gh);
   const fw=windField.fw,fh=windField.fh,sp=windField.spd;
   for(let y=0;y<gh;y++){
@@ -843,7 +886,9 @@ function stepWindParticles(dt,t,count){
 
   for(let b=0;b<5;b++)wpBuckets[b].length=0;
   const gustK=1+(cur.gust-1)*Math.max(0,Math.sin(t*.55)+.5*Math.sin(t*1.9))*.55;
-  const aspect=W/Math.max(H,1),step=0.0022*dt;
+  const gr=bgGrid||Pulse.demoRegionalGrid(S.units,activeRadius(),mapAspect());
+  const hx=gr.halfXMi||activeRadius(),hy=gr.halfYMi||(hx/mapAspect()),refM=Math.max(hx,hy);
+  const stepX=0.0022*dt*(refM/Math.max(hx,1)),stepY=0.0022*dt*(refM/Math.max(hy,1));
   for(let i=0;i<count;i++){
     const u=wpX[i],v=wpY[i];
     const gx=clamp(u,0,1)*(fw-1),gy=clamp(v,0,1)*(fh-1);
@@ -854,7 +899,7 @@ function stepWindParticles(dt,t,count){
     const ph=wpSeed[i];
     vx=(vx+Math.sin(v*7.5+t*.42+ph*.25)*4.5)*gustK;
     vy=(vy+Math.cos(u*7.5-t*.37+ph*.25)*4.5)*gustK;
-    const nx=u+vx*step,ny=v+vy*step*aspect;
+    const nx=u+vx*stepX,ny=v+vy*stepY;
     const age=wpAge[i]+dt;
     if(age>=wpLife[i]||nx<0||nx>1||ny<0||ny>1){
       wpX[i]=Math.random();wpY[i]=Math.random();
@@ -911,8 +956,8 @@ function heatColor(mode,val,grid){
 }
 
 function buildBgCache(mode){
-  const gr=bgGrid||Pulse.demoRegionalGrid(S.units,activeRadius());
-  const k=mode+'|'+(gr.units||'c')+'|'+(gr.radiusMi||100)+'|'+(gr.temp[7]|0)+'|'+(gr.precip[7]|0)+'|'+(gr.press[7]|0);
+  const a=mapAspect(),isPort=a<1,gr=bgGrid||Pulse.demoRegionalGrid(S.units,activeRadius(),a);
+  const k=mode+'|'+(gr.units||'c')+'|'+(gr.radiusMi||100)+'|'+(gr.nx||5)+'x'+(gr.ny||3)+'|'+(gr.temp[7]|0)+'|'+(gr.precip[7]|0)+'|'+(gr.press[7]|0);
   if(bgCache.key===k&&bgCache.off)return bgCache;
   const maxPrecip=Math.max(...gr.precip),maxSnow=Math.max(...gr.snow);
   gr.hasPrecip=maxPrecip>0.05;gr.hasSnow=maxSnow>0.05&&maxSnow>=maxPrecip*.4;
@@ -920,7 +965,7 @@ function buildBgCache(mode){
 
   const arr=mode==='temp'?gr.temp:mode==='precip'?(gr.hasPrecip?gr.precip:gr.cloud):gr.press;
   const pf=mode==='press'?ensurePressField():null;
-  const ow=120,oh=68,off=document.createElement('canvas');off.width=ow;off.height=oh;
+  const ow=isPort?68:120,oh=isPort?120:68,off=document.createElement('canvas');off.width=ow;off.height=oh;
   const ox=off.getContext('2d'),img=ox.createImageData(ow,oh);
   const pDenom=pf?Math.max(4.5,pf.maxMag):1;
   for(let y=0;y<oh;y++){
@@ -971,30 +1016,46 @@ function buildBgCache(mode){
 function drawPrecipParticles(dt,t){
   const wCur=(pulseState.lastWeather&&pulseState.lastWeather.current)||{};
   const tempC=wCur.temperature_2m!=null?(S.units==='f'?(wCur.temperature_2m-32)/1.8:wCur.temperature_2m):null;
-  const gr=bgGrid||Pulse.demoRegionalGrid(S.units,activeRadius());
+  const gr=bgGrid||Pulse.demoRegionalGrid(S.units,activeRadius(),mapAspect());
   const demoQ=Q.get('demo');
   const isDryDemo=['clear','partly','overcast','fog','windy','night'].includes(demoQ);
+  const maxGridPr=gr.precip?Math.max(0,...gr.precip):0;
+  const maxGridSn=gr.snow?Math.max(0,...gr.snow):0;
   const p=Pulse.precipEffectParams({
     rain:cur.rain,drizzle:cur.drizzle,snow:cur.snow,
     precipMm:wCur.precipitation,snowCm:wCur.snowfall,tempC,
-    gridPrecip:(gr.precip&&gr.precip[7])||0,gridSnow:(gr.snow&&gr.snow[7])||0,
+    gridPrecip:Math.max((gr.precip&&gr.precip[Math.floor(gr.precip.length/2)])||0,maxGridPr),
+    gridSnow:Math.max((gr.snow&&gr.snow[Math.floor(gr.snow.length/2)])||0,maxGridSn),
     isDemo:!S.city,isDryDemo,night:document.body.classList.contains('night')
   });
-  if(p.kind==='none'){precipDrops.length=0;precipRipples.length=0;precipFlakes.length=0;return}
-  const to=(cur.dir+180)*Math.PI/180,slantX=Math.sin(to)*cur.wind*2.8;
+  precipDrops.length=0;
+  if(p.kind==='none'){precipRipples.length=0;precipFlakes.length=0;return}
+  const hasGridZones=maxGridPr>0.08||maxGridSn>0.08;
+  const rMi=activeRadius();
+  const inFallbackZone=(u,v)=>rMi<=25||Math.hypot(u-.5,v-.5)<=.35;
+  const to=(cur.dir+180)*Math.PI/180,driftX=Math.sin(to)*cur.wind*.55,driftY=-Math.cos(to)*cur.wind*.55;
   if(p.kind==='snow'){
-    precipDrops.length=0;precipRipples.length=0;
-    while(precipFlakes.length<p.count){
-      precipFlakes.push({x:Math.random()*W,y:Math.random()*H,v:.65+Math.random()*.7,ph:Math.random()*6.28,z:Math.random()});
+    precipRipples.length=0;
+    let tries=0;
+    while(precipFlakes.length<p.count&&tries<p.count*5){
+      tries++;
+      const u=.03+Math.random()*.94,v=.03+Math.random()*.94;
+      const sp=Pulse.samplePrecipAt(gr,u,v);
+      if(hasGridZones){if(!sp.active||(sp.snow<=0.05&&sp.precip<=0.08))continue}
+      else if(!inFallbackZone(u,v))continue;
+      precipFlakes.push({x:u*W,y:v*H,v:.55+Math.random()*.6,ph:Math.random()*6.28,z:Math.random(),li:hasGridZones?clamp(sp.intensity,.25,1):p.intensity});
     }
-    precipFlakes.length=p.count;
-    for(const fl of precipFlakes){
-      fl.y+=p.fallSpeed*fl.v*(.65+fl.z*.55)*dt;
-      fl.x+=(slantX*.35+Math.sin(t*1.1+fl.ph)*14)*dt;
-      if(fl.y>H+6){fl.y=-6;fl.x=Math.random()*W}
-      if(fl.x>W+8)fl.x-=W+16;if(fl.x<-8)fl.x+=W+16;
+    if(precipFlakes.length>p.count)precipFlakes.length=p.count;
+    for(let i=precipFlakes.length-1;i>=0;i--){
+      const fl=precipFlakes[i];
+      fl.x+=(driftX+Math.sin(t*1.1+fl.ph)*9)*fl.v*dt;
+      fl.y+=(driftY+Math.cos(t*.9+fl.ph)*9+8)*fl.v*dt;
+      const u=fl.x/Math.max(W,1),v=fl.y/Math.max(H,1);
+      if(u<0||u>1||v<0||v>1||(hasGridZones&&!Pulse.samplePrecipAt(gr,u,v).active)){
+        precipFlakes.splice(i,1);continue;
+      }
       const r=p.sizeMin+(p.sizeMax-p.sizeMin)*fl.z;
-      const a=p.alpha*(.52+.48*fl.z);
+      const a=p.alpha*(.45+.55*fl.z)*(0.55+0.45*(fl.li||p.intensity));
       if(fl.z>.72){
         g.fillStyle=`rgba(230,244,255,${(a*.24).toFixed(3)})`;
         g.beginPath();g.arc(fl.x,fl.y,r*2.1,0,7);g.fill();
@@ -1005,31 +1066,27 @@ function drawPrecipParticles(dt,t){
     return;
   }
   precipFlakes.length=0;
-  while(precipDrops.length<p.count){
-    const ty=H*(.08+Math.random()*.88);
-    precipDrops.push({x:Math.random()*W,y:ty-Math.random()*H*.55,ty,v:.75+Math.random()*.55});
+  const maxRipples=Math.max(12,p.rippleMaxCount);
+  const spawnPerSec=6+p.intensity*42;
+  let spawnBudget=Math.max(1,Math.round(spawnPerSec*dt));
+  let attempts=0;
+  while(precipRipples.length<maxRipples&&spawnBudget>0&&attempts<36){
+    attempts++;
+    const u=.03+Math.random()*.94,v=.03+Math.random()*.94;
+    const sp=Pulse.samplePrecipAt(gr,u,v);
+    if(hasGridZones){if(!sp.active)continue}
+    else if(!inFallbackZone(u,v))continue;
+    const locI=hasGridZones?clamp(Math.max(sp.intensity,p.intensity*.55),0.18,1):p.intensity;
+    precipRipples.push({
+      x:u*W,y:v*H,r:1.2,
+      maxR:(8+locI*28)*(.7+Math.random()*.5),
+      a:(0.16+locI*0.46)*(0.75+Math.random()*0.3),
+      spd:(15+locI*34)*(0.8+Math.random()*0.4),
+      rings:locI>=0.65?3:(locI>=0.32?2:1),
+      locI
+    });
+    spawnBudget--;
   }
-  precipDrops.length=p.count;
-  g.strokeStyle=`rgba(208,234,255,${p.dropAlpha})`;
-  g.lineWidth=p.dropWidth;g.lineCap='round';
-  g.beginPath();
-  for(const d of precipDrops){
-    const vy=p.dropSpeed*d.v;
-    d.y+=vy*dt;d.x+=slantX*dt;
-    if(d.y>=d.ty){
-      if(precipRipples.length<p.rippleMaxCount){
-        precipRipples.push({x:d.x,y:d.ty,r:.8,maxR:p.rippleMaxR*(.65+Math.random()*.5),
-          a:p.rippleAlpha*(.7+Math.random()*.35),spd:p.rippleSpeed*(.8+Math.random()*.4),rings:p.rippleRings});
-      }
-      d.ty=H*(.08+Math.random()*.88);
-      d.x=Math.random()*(W+80)-40;
-      d.y=d.ty-H*(.18+Math.random()*.45);
-    }
-    if(d.x>W+30)d.x-=W+60;if(d.x<-30)d.x+=W+60;
-    const L=p.dropLen*d.v,dx=slantX/vy*L;
-    g.moveTo(d.x,d.y);g.lineTo(d.x-dx,d.y-L);
-  }
-  g.stroke();
 
   g.lineWidth=p.rippleLineW;
   for(let i=precipRipples.length-1;i>=0;i--){
@@ -1039,27 +1096,39 @@ function drawPrecipParticles(dt,t){
     const life=1-rp.r/rp.maxR,al=rp.a*life*life;
     if(al<.01)continue;
     g.strokeStyle=`rgba(195,235,255,${al.toFixed(3)})`;
-    g.beginPath();g.ellipse(rp.x,rp.y,rp.r,rp.r*.68,0,0,7);g.stroke();
-    if(rp.rings===2&&rp.r>4){
-      g.strokeStyle=`rgba(195,235,255,${(al*.55).toFixed(3)})`;
-      g.beginPath();g.ellipse(rp.x,rp.y,rp.r*.56,rp.r*.56*.68,0,0,7);g.stroke();
+    g.beginPath();g.arc(rp.x,rp.y,rp.r,0,7);g.stroke();
+    if(rp.rings>=2&&rp.r>4){
+      g.strokeStyle=`rgba(195,235,255,${(al*.58).toFixed(3)})`;
+      g.beginPath();g.arc(rp.x,rp.y,rp.r*.58,0,7);g.stroke();
     }
-    if(p.intensity>=.55&&life>.82){
-      g.fillStyle=`rgba(230,248,255,${(al*.85).toFixed(3)})`;
-      g.beginPath();g.arc(rp.x,rp.y,1.1,0,7);g.fill();
+    if(rp.rings>=3&&rp.r>9){
+      g.strokeStyle=`rgba(215,244,255,${(al*.36).toFixed(3)})`;
+      g.beginPath();g.arc(rp.x,rp.y,rp.r*.30,0,7);g.stroke();
+    }
+    if((rp.locI||p.intensity)>=.45&&life>.80){
+      g.fillStyle=`rgba(232,248,255,${(al*.85).toFixed(3)})`;
+      g.beginPath();g.arc(rp.x,rp.y,1.3,0,7);g.fill();
     }
   }
 }
 
 function drawMapOverlay(){
-  const rMi=activeRadius(),halfR=Math.round(rMi/2);
-  const ringR=Math.min(W,H)*.25;
+  const rMi=activeRadius(),asp=mapAspect();
+  const gr=bgGrid||Pulse.demoRegionalGrid(S.units,rMi,asp);
+  const halfX=gr.halfXMi||rMi,halfY=gr.halfYMi||(rMi/asp);
+  const miPerPx=Math.max(halfX/(Math.max(W,1)*.5),halfY/(Math.max(H,1)*.5));
+  const maxRingPx=Math.min(W,H)*.42,targetMi=maxRingPx*miPerPx;
+  const steps=[0.5,1,2,3,5,10,15,25,50,75,100,150,250,500];
+  let ringMi=steps[0];
+  for(const s of steps){if(s<=targetMi)ringMi=s}
+  if(ringMi>targetMi)ringMi=Math.max(0.25,Math.round(targetMi*2)/2);
+  const ringR=ringMi/miPerPx;
   g.save();
   g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;g.setLineDash([4,6]);
   g.beginPath();g.arc(W/2,H/2,ringR,0,7);g.stroke();
   g.setLineDash([]);
   g.fillStyle='rgba(255,255,255,.32)';g.font='500 10px system-ui,sans-serif';g.textAlign='center';
-  g.fillText((halfR>=1?halfR:(rMi/2).toFixed(1))+' mi',W/2,H/2-ringR-5);
+  g.fillText((ringMi>=1?Math.round(ringMi):ringMi.toFixed(1))+' mi',W/2,H/2-ringR-5);
 
   g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=1.2;g.beginPath();g.arc(W/2,H/2,6,0,7);g.stroke();
   g.fillStyle='rgba(255,255,255,.78)';g.beginPath();g.arc(W/2,H/2,2.2,0,7);g.fill();
@@ -1155,6 +1224,7 @@ function drawContourMap(mode,dt,t){
       }
       // Option 3: gradient drift filaments accelerating downhill (H -> L) across steep isobars
       g.lineCap='round';g.lineWidth=1.35;
+      const refDim=Math.max(W,H,1);
       for(let i=0;i<lim;i++){
         const fl=pressFilaments[i];
         const gxPos=clamp(fl.u,0,1)*(fw-1),gyPos=clamp(fl.v,0,1)*(fh-1);
@@ -1163,8 +1233,8 @@ function drawContourMap(mode,dt,t){
         const fy=(pf.gy[k0]*(1-tx)+pf.gy[k0+1]*tx)*(1-ty)+(pf.gy[k0+fw]*(1-tx)+pf.gy[k0+fw+1]*tx)*ty;
         const m=Math.hypot(fx,fy),st=clamp(m/pDenom,0,1);
         const ux=m>1e-4?fx/m:0,uy=m>1e-4?fy/m:0;
-        const spd=(.004+st*.028)*dt;
-        fl.u+=ux*spd;fl.v+=uy*spd;fl.age+=dt;
+        const spd=(.004+st*.028)*dt*refDim;
+        fl.u+=(ux*spd)/Math.max(W,1);fl.v+=(uy*spd)/Math.max(H,1);fl.age+=dt;
         if(fl.age>=fl.life||fl.u<0||fl.u>1||fl.v<0||fl.v>1){
           fl.u=Math.random();fl.v=Math.random();fl.age=0;fl.life=2+Math.random()*2.5;continue;
         }
@@ -1184,7 +1254,7 @@ function drawContourMap(mode,dt,t){
       drawHL(lx,ly,'L',''+cache.meta.loV,'rgba(255,158,140,.72)');
       if(cache.meta.maxMag>0.05){
         g.fillStyle='rgba(215,236,255,.46)';g.font='500 10px system-ui,sans-serif';g.textAlign='center';
-        g.fillText('∇P '+cache.meta.maxMag.toFixed(1)+' hPa/100mi → '+cache.meta.gradDir,W/2,H/2+Math.min(W,H)*.25+15);
+        g.fillText('∇P '+cache.meta.maxMag.toFixed(1)+' hPa/100mi → '+cache.meta.gradDir,W/2,H/2+Math.min(W,H)*.28+16);
       }
     }
   }
@@ -1306,27 +1376,7 @@ function draw(dt,t){
     clouds.forEach((c,i)=>{if(c.z>=.62)drawCloud(c,i)});
     g.globalAlpha=1;
 
-    // wind streaks
-    const want=kmh<4?0:Math.min(150,kmh*2.6|0);
-    while(streaks.length<want)streaks.push({x:Math.random()*W,y:Math.random()*H,l:Math.random(),ph:Math.random()*6});
-    streaks.length=Math.min(streaks.length,want);
-    if(want){
-      const spd=60+kmh*10,len=40+kmh*2.5,a=.08+Math.min(kmh/70,1)*.22;
-      for(const s of streaks){
-        s.x+=vx*spd*dt*(.6+s.l*.8);s.y+=vy*spd*dt*(.6+s.l*.8);
-        if(s.x<-80||s.x>W+80||s.y<-80||s.y>H+80){s.x=vx>0?-60:vx<0?W+60:Math.random()*W;s.y=Math.random()*H;if(Math.abs(vy)>Math.abs(vx)){s.x=Math.random()*W;s.y=vy>0?-60:H+60}}
-      }
-      g.lineWidth=1.3;g.lineCap='round';
-      for(let seg=0;seg<3;seg++){
-        g.strokeStyle=`rgba(255,255,255,${a*(1-seg*.36)})`;g.beginPath();
-        for(const s of streaks){
-          const L=len*(.5+s.l)/3,wob=Math.sin(t*1.2+s.ph+s.x*.01+seg*.8)*7*(seg+1);
-          const x0=s.x-vx*L*seg-vy*wob*seg/3,y0=s.y-vy*L*seg+vx*wob*seg/3;
-          g.moveTo(x0,y0);g.lineTo(x0-vx*L-vy*wob/3,y0-vy*L+vx*wob/3);
-        }
-        g.stroke();
-      }
-    }
+    /* clouds & sky: ambient atmosphere stays horizontal-streak-free */
 
     // rain / drizzle
     const rainAmt=Math.max(cur.rain,cur.drizzle*.6),nd=Math.min(420,rainAmt*420|0);
@@ -1414,7 +1464,8 @@ $('#refresh').onclick=endRefresh;
 const PANELS={head:'Clock & Now',adv:'Alerts',hourly:'Hourly',pulse:'Local Pulse',wind:'Wind Streamers',details:'Conditions',fc:'Next days',notes:'Notes',dock:'Apps'};
 const orient=()=>innerWidth>innerHeight?'land':'port';
 S.fold=S.fold||{};S.areas=S.areas||{};S.pos=S.pos||{};S.z=S.z||{};S.hide=Pulse.normalizeHiddenPanels(S.hide);
-let zTop=Object.values(S.z).reduce((a,b)=>Math.max(a,b||0),4),draftHide=null;
+for(const k of Object.keys(S.z))S.z[k]=clamp(+S.z[k]||4,4,450);
+let zTop=Math.min(450,Object.values(S.z).reduce((a,b)=>Math.max(a,b||0),4)),draftHide=null;
 const activeHide=()=>draftHide||S.hide||{};
 
 function applyLayout(){
@@ -1463,7 +1514,13 @@ function startDrag(el,isRose,x,y){
     minX:60-r.right+bx,maxX:innerWidth-60-r.left+bx,minY:40-r.bottom+by,maxY:innerHeight-40-r.top+by};
   el.classList.add('dragging');
   document.body.classList.add('is-dragging');
-  el.style.zIndex=++zTop;
+  if(zTop>=450){
+    const ranked=Object.keys(PANELS).map(id=>[id,+S.z[id]||4]).sort((a,b)=>a[1]-b[1]);
+    S.z={};ranked.forEach(([id],i)=>{S.z[id]=10+i*2});
+    zTop=10+ranked.length*2;
+  }
+  zTop=Math.min(450,zTop+1);
+  el.style.zIndex=zTop;
   if(navigator.vibrate)navigator.vibrate(20);
 }
 $('#wrap').addEventListener('pointerdown',e=>{
@@ -1757,7 +1814,7 @@ function render(j){
   $('#nowIcon').innerHTML=icon(c.weather_code,c.is_day,72);
   $('#nowTemp').textContent=Math.round(c.temperature_2m)+'°';
   $('#nowTxt').textContent=`${WTXT[c.weather_code]||''} · feels ${Math.round(c.apparent_temperature)}°`;
-  $('#place').textContent=S.city?(S.city.zip?`${S.city.name} · ${S.city.zip}`:S.city.name):'Demo';
+  renderPlace();
   // wind
   windDir=c.wind_direction_10m;windWob=clamp(c.wind_gusts_10m/Math.max(c.wind_speed_10m,1)-1,0,1.5)+.2;
   $('#wSpd').innerHTML=`${Math.round(c.wind_speed_10m)}<small>${U}</small>`;
@@ -2004,6 +2061,21 @@ $('#bgMode').innerHTML=Pulse.BG_MODES.map(b=>`<option value="${b.id}">${b.icon} 
 $('#bgMode').onchange=()=>{bgPreview=$('#bgMode').value;invalidateBgCache()};
 $('#bgRadius').innerHTML=Pulse.BG_RADII.map(r=>`<option value="${r}">${r} miles radius</option>`).join('');
 $('#bgRadius').onchange=()=>{bgRadiusPreview=+$('#bgRadius').value;updateBgBadge(activeBg(performance.now()/1000));refreshRegionalMap()};
+$('#clockSize').onchange=()=>{document.body.dataset.clockSize=$('#clockSize').value||'m';applyLayout()};
+const updateAutoLocNote=()=>{
+  const el=$('#autoLocStatus');if(!el)return;
+  if(!$('#autoLoc').checked){el.textContent='Off';return}
+  const mobOnly=$('#autoLocMobileOnly').checked,mob=Pulse.isMobileDevice();
+  if(mobOnly&&!mob){el.textContent='Paused on desktop browser (mobile-only option is checked).';return}
+  el.textContent=autoLocLastAt?('Active · last auto-update '+new Date(autoLocLastAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})):'Active on this device · watching movement via GPS';
+};
+$('#autoLoc').onchange=()=>{$('#autoLocOpts').style.display=$('#autoLoc').checked?'':'none';updateAutoLocNote()};
+$('#autoLocMobileOnly').onchange=updateAutoLocNote;
+
+function renderPlace(){
+  const nm=S.city?(S.city.zip?`${S.city.name} · ${S.city.zip}`:S.city.name):'Demo';
+  $('#place').textContent=(S.city&&autoLocWatchId!=null)?'📍 '+nm:nm;
+}
 
 function openSet(tab='gen'){
   drawAppList();
@@ -2012,7 +2084,10 @@ function openSet(tab='gen'){
   pick=S.city;$('#city').value='';$('#cityRes').innerHTML='';
   $('#nDim').value=S.nDim;dimLabel();
   $('#cityNow').textContent=S.city?'Current: '+S.city.name+(S.city.zip?' ('+S.city.zip+')':''):'No location set yet';
-  $('#clockFmt').value=S.clock;$('#units').value=S.units;$('#bgMode').value=S.bg||'sky';$('#bgRadius').value=String(S.bgRadius||100);$('#nStart').value=S.nStart;$('#nEnd').value=S.nEnd;
+  $('#clockFmt').value=S.clock;$('#clockSize').value=S.clockSize||'m';$('#units').value=S.units;$('#bgMode').value=S.bg||'sky';$('#bgRadius').value=String(S.bgRadius||100);$('#nStart').value=S.nStart;$('#nEnd').value=S.nEnd;
+  $('#autoLoc').checked=!!S.autoLoc;$('#autoLocMobileOnly').checked=S.autoLocMobileOnly!==false;$('#autoLocMi').value=String(S.autoLocMi||3);
+  $('#autoLocOpts').style.display=S.autoLoc?'':'none';
+  updateAutoLocNote();
   draftPulse=Object.assign({},Pulse.PULSE_DEF,S.pulse,{pool:(S.pulse.pool||[]).slice()});
   draftHide=Object.assign({},S.hide);
   drawPanelTab();
@@ -2028,7 +2103,7 @@ const endPreview=()=>$('#dimmer').classList.remove('preview');
 setDim(S.nDim);
 $('#gear').onclick=()=>openSet('gen');$('#floatGear').onclick=()=>openSet('pan');$('#nowBox').onclick=()=>openSet('gen');
 $('#pulseCfg').onclick=()=>openSet('mod');
-$('#close').onclick=()=>{setDim(S.nDim);endPreview();bgPreview=Q.get('bg')||null;bgRadiusPreview=(()=>{const r=+Q.get('radius');return isFinite(r)&&r>=5&&r<=1000?r:null})();draftHide=null;applyLayout();refreshRegionalMap();$('#set').classList.remove('open')};
+$('#close').onclick=()=>{setDim(S.nDim);endPreview();document.body.dataset.clockSize=S.clockSize||'m';bgPreview=Q.get('bg')||null;bgRadiusPreview=(()=>{const r=+Q.get('radius');return isFinite(r)&&r>=5&&r<=1000?r:null})();draftHide=null;applyLayout();refreshRegionalMap();$('#set').classList.remove('open')};
 $('#city').oninput=()=>{clearTimeout(tmr);const q=$('#city').value.trim();if(q.length<2){$('#cityRes').innerHTML='';return}
   tmr=setTimeout(async()=>{try{const list=await Pulse.searchLocation(q);
     $('#cityRes').innerHTML='';
@@ -2048,14 +2123,15 @@ $('#geoBtn').onclick=()=>{
     refreshShareBox();
   },()=>{$('#cityNow').textContent='Location permission denied — enter ZIP or city instead'},{enableHighAccuracy:true,timeout:8000});
 };
-$('#save').onclick=()=>{const cityChanged=JSON.stringify(S.city)!==JSON.stringify(pick);S.city=pick;S.clock=$('#clockFmt').value;S.units=$('#units').value;S.bg=$('#bgMode').value||'sky';S.bgRadius=+$('#bgRadius').value||100;bgPreview=Q.get('bg')||null;bgRadiusPreview=(()=>{const r=+Q.get('radius');return isFinite(r)&&r>=5&&r<=1000?r:null})();invalidateBgCache();
+$('#save').onclick=()=>{const cityChanged=JSON.stringify(S.city)!==JSON.stringify(pick);S.city=pick;S.clock=$('#clockFmt').value;S.clockSize=$('#clockSize').value||'m';document.body.dataset.clockSize=S.clockSize;S.units=$('#units').value;S.bg=$('#bgMode').value||'sky';S.bgRadius=+$('#bgRadius').value||100;
+  S.autoLoc=$('#autoLoc').checked;S.autoLocMobileOnly=$('#autoLocMobileOnly').checked;S.autoLocMi=+$('#autoLocMi').value||3;
+  bgPreview=Q.get('bg')||null;bgRadiusPreview=(()=>{const r=+Q.get('radius');return isFinite(r)&&r>=5&&r<=1000?r:null})();invalidateBgCache();
   S.nStart=$('#nStart').value||DEF.nStart;S.nEnd=$('#nEnd').value||DEF.nEnd;
   S.nDim=+$('#nDim').value;setDim(S.nDim);endPreview();S.useLM=$('#useLM').checked;
   if(draftPulse)S.pulse=Object.assign({},Pulse.PULSE_DEF,draftPulse,{pool:draftPulse.pool.slice()});
   if(draftHide){S.hide=Pulse.normalizeHiddenPanels(draftHide);draftHide=null}
   if(cityChanged){pulseState.data=null;pulseState.wildIdx=0;pulseState.nearIdx=0;knownPlaces=[];mapPlaces=[]}
-  $('#place').textContent=S.city?(S.city.zip?`${S.city.name} · ${S.city.zip}`:S.city.name):'Demo';
-  save();applyLayout();$('#set').classList.remove('open');tick();updateBgBadge(activeBg(performance.now()/1000));refreshRegionalMap();weather();startLightMeter();resetPulseTimer();if(!cityChanged)refreshPulse(true)};
+  save();syncAutoLocation();renderPlace();applyLayout();$('#set').classList.remove('open');tick();updateBgBadge(activeBg(performance.now()/1000));refreshRegionalMap();weather();startLightMeter();resetPulseTimer();if(!cityChanged)refreshPulse(true)};
 
 /* ================= app tiles =================
    The user picks the apps. Each known app has an Android package (a), an optional special
@@ -2163,7 +2239,7 @@ setInterval(startLightMeter,3600000);
    BUILD changes with each release (stamp.py writes it here and in sw.js).
    Offline support and the update bar only work when the page comes from a web address, not from
    a file, so on the wall tablet the adb push is the update and only the "What's new" box shows. */
-const BUILD='20261203-050900';
+const BUILD='20261203-173828';
 const APP='homeWallDisplay';
 /* phones scroll: keep the tray's height free at the end of the page while the bar or box shows */
 new ResizeObserver(()=>{
@@ -2255,7 +2331,8 @@ whatsNew();
 /* ================= Local Pulse & TV / Cinema Mode ================= */
 const MOD_META=Object.fromEntries(Pulse.PULSE_MODULES.map(m=>[m.id,m]));
 const MOD_AURA={sky:'#6fd8ff',wild:'#7ee2a8',oracle:'#ffb36b',home:'#7ee2a8',nearby:'#a79bff',climate:'#ffd58a',walk:'#7ee2a8'};
-let pulseRotTimer=null,tvIdleTimer=null,cinemaMode=Q.get('cinema')==='1';
+let pulseRotTimer=null,tvIdleTimer=null,cinemaMode=Q.get('cinema')!==null?Q.get('cinema')==='1':!!S.cinema;
+let autoLocWatchId=null,autoLocBusy=false,autoLocLastAt=0;
 
 function pulseCardHtml(id,d,single){
   const m=MOD_META[id]||{icon:'✨',name:id};
@@ -2366,7 +2443,19 @@ function pulseCardHtml(id,d,single){
 }
 
 function renderPulse(){
-  if(!pulseState.activeIds.length)pulseState.activeIds=Pulse.pickPulseModules(S.pulse,[]);
+  if(!pulseState.activeIds.length){
+    const pool=Array.isArray(S.pulse.pool)&&S.pulse.pool.length?S.pulse.pool:Pulse.PULSE_DEF.pool;
+    const saved=Array.isArray(S.pulseActive)?S.pulseActive.filter(id=>pool.includes(id)):[];
+    const want=S.pulse.mode==='single'?1:clamp(+S.pulse.mixCount||2,1,4);
+    if(saved.length>=want&&(S.pulse.mode!=='single'||saved[0]===S.pulse.singleId)){
+      pulseState.activeIds=saved.slice(0,want);
+    }else{
+      pulseState.activeIds=Pulse.pickPulseModules(S.pulse,[]);
+    }
+  }
+  if(JSON.stringify(S.pulseActive||[])!==JSON.stringify(pulseState.activeIds)){
+    S.pulseActive=pulseState.activeIds.slice();save();
+  }
   const single=S.pulse.mode==='single'||pulseState.activeIds.length===1;
   $('#pulseTitle').textContent=S.pulse.mode==='mix'?`Local Pulse · Mix (${pulseState.activeIds.length})`:'Local Pulse';
   $('#pulseShuffle').style.display=S.pulse.mode==='mix'?'':'none';
@@ -2376,29 +2465,31 @@ function renderPulse(){
 
 function shufflePulse(){
   pulseState.activeIds=Pulse.pickPulseModules(S.pulse,pulseState.activeIds);
+  S.pulseActive=pulseState.activeIds.slice();save();
   renderPulse();
 }
 
 function refreshRegionalMap(){
-  const r=activeRadius();
+  const r=activeRadius(),asp=mapAspect();
   if(!S.city){
-    bgGrid=Pulse.demoRegionalGrid(S.units,r);
-    mapPlaces=Pulse.demoMapPlaces(r);
+    bgGrid=Pulse.demoRegionalGrid(S.units,r,asp);
+    mapPlaces=Pulse.demoMapPlaces(r,asp);
+    precipRipples.length=0;precipFlakes.length=0;
     invalidateBgCache();windTrailReady=false;
     return Promise.resolve();
   }
   const reqId=++mapReqId,lat=S.city.lat,lon=S.city.lon,ex=S.city.name||'';
-  mapPlaces=knownPlaces.length?Pulse.declutterMapPlaces(knownPlaces,lat,lon,r,18,ex):[];
+  mapPlaces=knownPlaces.length?Pulse.declutterMapPlaces(knownPlaces,lat,lon,r,18,ex,asp):[];
   invalidateBgCache();windTrailReady=false;
   return Promise.all([
-    Pulse.fetchRegionalGrid(lat,lon,S.units,r).then(gr=>{if(reqId===mapReqId&&gr){bgGrid=gr;invalidateBgCache()}}).catch(()=>{}),
-    Pulse.fetchMapPlaces(lat,lon,r,ex).then(pl=>{
+    Pulse.fetchRegionalGrid(lat,lon,S.units,r,asp).then(gr=>{if(reqId===mapReqId&&gr){bgGrid=gr;precipRipples.length=0;precipFlakes.length=0;invalidateBgCache()}}).catch(()=>{}),
+    Pulse.fetchMapPlaces(lat,lon,r,ex,asp).then(pl=>{
       if(reqId!==mapReqId)return;
       if(Array.isArray(pl)&&pl.length){
         const byNm=new Map(knownPlaces.map(p=>[p.name.toLowerCase(),p]));
         for(const p of pl)byNm.set(p.name.toLowerCase(),p);
         knownPlaces=[...byNm.values()];
-        mapPlaces=Pulse.declutterMapPlaces(knownPlaces,lat,lon,r,18,ex);
+        mapPlaces=Pulse.declutterMapPlaces(knownPlaces,lat,lon,r,18,ex,asp);
       }
     }).catch(()=>{})
   ]);
@@ -2481,6 +2572,58 @@ function setCinemaMode(on){
   document.body.classList.toggle('cinema',cinemaMode);
   $('#pulseCinema').classList.toggle('on',cinemaMode);
   $('#tvCinema').textContent=cinemaMode?'▦ Full Grid':'✦ Spotlight';
+  if(Q.get('cinema')===null&&!!S.cinema!==cinemaMode){S.cinema=cinemaMode;save()}
+}
+
+function syncAutoLocation(){
+  const mobile=Pulse.isMobileDevice();
+  const track=Pulse.shouldAutoTrackLocation(S,mobile)&&typeof navigator!=='undefined'&&navigator.geolocation;
+  if(!track){
+    if(autoLocWatchId!=null&&typeof navigator!=='undefined'&&navigator.geolocation){
+      navigator.geolocation.clearWatch(autoLocWatchId);autoLocWatchId=null;
+    }
+    renderPlace();updateAutoLocNote();return;
+  }
+  if(autoLocWatchId!=null){updateAutoLocNote();return}
+  autoLocWatchId=navigator.geolocation.watchPosition(async pos=>{
+    const lat=pos.coords.latitude,lon=pos.coords.longitude;
+    if(autoLocBusy||!Pulse.shouldRefreshForMove(S.city,lat,lon,S.autoLocMi||3))return;
+    if(S.city&&Date.now()-autoLocLastAt<30000)return;
+    autoLocBusy=true;
+    try{
+      const c=await Pulse.reverseLocation(lat,lon).catch(()=>null);
+      S.city=c&&c.name?{name:c.name,zip:c.zip||'',lat:c.lat,lon:c.lon}:{name:lat.toFixed(2)+', '+lon.toFixed(2),zip:'',lat:+lat.toFixed(4),lon:+lon.toFixed(4)};
+      autoLocLastAt=Date.now();
+      pulseState.data=null;pulseState.wildIdx=0;pulseState.nearIdx=0;knownPlaces=[];mapPlaces=[];
+      save();renderPlace();updateAutoLocNote();refreshRegionalMap();weather();
+    }finally{autoLocBusy=false}
+  },()=>{},{enableHighAccuracy:false,maximumAge:60000,timeout:15000});
+  renderPlace();updateAutoLocNote();
+}
+
+async function restoreBackupSettings(){
+  if(readSavedJson()){
+    save();return;
+  }
+  const raw=await idbOp('readonly',(st,done)=>{
+    const rq=st.get('settings');
+    rq.onsuccess=()=>done(rq.result||null);
+    rq.onerror=()=>done(null);
+  });
+  if(!raw)return;
+  try{
+    const parsed=JSON.parse(raw);
+    if(!parsed||typeof parsed!=='object')return;
+    S=Pulse.mergeSettings(DEF,parsed);
+    S.hide=Pulse.normalizeHiddenPanels(S.hide);
+    for(const k of Object.keys(S.z||{}))S.z[k]=clamp(+S.z[k]||4,4,450);
+    zTop=Math.min(450,Object.values(S.z||{}).reduce((a,b)=>Math.max(a,b||0),4));
+    document.body.dataset.clockSize=S.clockSize||'m';
+    pulseState.activeIds=[];
+    save();applyLayout();
+    setCinemaMode(Q.get('cinema')!==null?Q.get('cinema')==='1':!!S.cinema);
+    renderPlace();syncAutoLocation();refreshRegionalMap();weather();refreshPulse(true);
+  }catch(e){}
 }
 function setTvMode(on){
   tvMode=!!on;
@@ -2511,7 +2654,7 @@ setCinemaMode(cinemaMode);
 setTvMode(tvMode);
 resetPulseTimer();
 setInterval(()=>refreshPulse(false),15*60000);
-wake();tick();morningClean();drawNotes();weather();
+wake();tick();morningClean();drawNotes();weather();syncAutoLocation();restoreBackupSettings();
 </script>
 </body>
 </html>

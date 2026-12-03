@@ -374,3 +374,86 @@ test('PANEL_DEFS and normalizeHiddenPanels cover all 9 selectable front-page pan
     { wind: true, dock: true }
   );
 });
+
+test('mergeSettings deep-merges new defaults without overwriting user settings or sharing references', () => {
+  const defaults = {
+    clock: '24',
+    clockSize: 'm',
+    units: 'c',
+    newOpt: true,
+    hide: {},
+    notes: [],
+    pulseActive: [],
+    pulse: { mode: 'mix', mixCount: 2, pool: ['sky', 'wild', 'oracle'] }
+  };
+  const saved = {
+    clock: '12',
+    units: 'f',
+    hide: { dock: true },
+    pulse: { mode: 'single', singleId: 'wild' }
+  };
+  const merged = Pulse.mergeSettings(defaults, saved);
+  assert.equal(merged.clock, '12');
+  assert.equal(merged.clockSize, 'm');
+  assert.equal(merged.units, 'f');
+  assert.equal(merged.newOpt, true);
+  assert.deepEqual(merged.hide, { dock: true });
+  assert.equal(merged.pulse.mode, 'single');
+  assert.equal(merged.pulse.singleId, 'wild');
+  assert.deepEqual(merged.pulse.pool, ['sky', 'wild', 'oracle']);
+
+  merged.pulse.pool.push('walk');
+  merged.hide.wind = true;
+  assert.deepEqual(defaults.pulse.pool, ['sky', 'wild', 'oracle']);
+  assert.deepEqual(defaults.hide, {});
+});
+
+test('orientation-responsive regionalBounds, demoRegionalGrid, and demoMapPlaces stay isotropic across portrait and landscape', () => {
+  const bPort = Pulse.regionalBounds(40, -90, 100, 0.625);
+  const bLand = Pulse.regionalBounds(40, -90, 100, 1.6);
+  assert.ok(Math.abs(bPort.halfXMi / bPort.halfYMi - 0.625) < 0.01);
+  assert.ok(Math.abs(bLand.halfXMi / bLand.halfYMi - 1.6) < 0.01);
+
+  const gPort = Pulse.demoRegionalGrid('c', 100, 0.625);
+  const gLand = Pulse.demoRegionalGrid('c', 100, 1.6);
+  assert.equal(gPort.nx, 3);
+  assert.equal(gPort.ny, 5);
+  assert.equal(gLand.nx, 5);
+  assert.equal(gLand.ny, 3);
+
+  const pPort = Pulse.demoMapPlaces(100, 0.625);
+  assert.ok(pPort.length >= 6);
+  for (const pl of pPort) {
+    assert.ok(pl.u >= 0.06 && pl.u <= 0.94 && pl.v >= 0.06 && pl.v <= 0.94);
+  }
+});
+
+test('mobile auto-location helpers detect devices, gate tracking, and check movement threshold', () => {
+  assert.equal(Pulse.isMobileDevice('Mozilla/5.0 (Linux; Android 14)', true, 5), true);
+  assert.equal(Pulse.isMobileDevice('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', false, 0), false);
+  assert.equal(Pulse.isMobileDevice('Mozilla/5.0 (X11; Linux x86_64)', true, 5), true);
+
+  assert.equal(Pulse.shouldAutoTrackLocation({ autoLoc: false, autoLocMobileOnly: false }, true), false);
+  assert.equal(Pulse.shouldAutoTrackLocation({ autoLoc: true, autoLocMobileOnly: true }, false), false);
+  assert.equal(Pulse.shouldAutoTrackLocation({ autoLoc: true, autoLocMobileOnly: true }, true), true);
+  assert.equal(Pulse.shouldAutoTrackLocation({ autoLoc: true, autoLocMobileOnly: false }, false), true);
+
+  const chicago = { lat: 41.8781, lon: -87.6298 };
+  assert.equal(Pulse.shouldRefreshForMove(null, 41.88, -87.63, 3), true);
+  assert.equal(Pulse.shouldRefreshForMove(chicago, 41.885, -87.635, 3), false); // ~0.55 mi < 3 mi
+  assert.equal(Pulse.shouldRefreshForMove(chicago, 41.98, -87.63, 3), true); // ~7 mi >= 3 mi
+});
+
+test('samplePrecipAt masks active diagonal rain band and excludes dry corners', () => {
+  const gr = Pulse.demoRegionalGrid('c', 250, 1.6);
+  const center = Pulse.samplePrecipAt(gr, 0.5, 0.5);
+  const dryNW = Pulse.samplePrecipAt(gr, 0.05, 0.05);
+  const drySE = Pulse.samplePrecipAt(gr, 0.95, 0.95);
+  const drySW = Pulse.samplePrecipAt(gr, 0.05, 0.95);
+  assert.equal(center.active, true);
+  assert.ok(center.intensity > 0);
+  // In diagonal band u*0.8 - v*0.9 ~ 0 when u=0.5,v=0.5 (shifted around center), whereas opposite corners (0.05,0.95) & (0.95,0.05) are dry
+  assert.equal(drySW.active, false);
+  const dryNE = Pulse.samplePrecipAt(gr, 0.95, 0.05);
+  assert.equal(dryNE.active, false);
+});

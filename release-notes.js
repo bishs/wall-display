@@ -11,6 +11,16 @@
             can do now, and where in the app. */
 var RELEASE_NOTES = [
   {
+    id: '2026-12-03',
+    date: '2026-12-03',
+    title: 'Clock Sizing, Top-Down Rain Ripples & Mobile Auto-Location',
+    items: [
+      { kind: 'added', text: 'Settings → General adds a Clock Size selector (Small, Medium, Large, Extra Large) and optional mobile GPS auto-location tracking when driving or moving.' },
+      { kind: 'changed', text: 'Settings now always opens above every panel and floating widget, and user preferences are deep-merged and mirrored to backup storage + IndexedDB across updates.' },
+      { kind: 'changed', text: 'Background weather maps automatically adapt cleanly to portrait and landscape aspect ratios, Rain & Snow renders top-down concentric wave ripples inside active rain zones only, and Live Sky removes legacy horizontal wind streaks.' }
+    ]
+  },
+  {
     id: '2026-12-02-c',
     date: '2026-12-02',
     title: 'Separated Wind Streamers & Custom Front-Page Panels',

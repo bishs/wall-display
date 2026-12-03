@@ -1068,15 +1068,65 @@
   }
 
   function reverseLocation(lat, lon) {
-    return fetchJson('https://photon.komoot.io/reverse?lat=' + lat + '&lon=' + lon)
+    var bdcFallback = function () {
+      var u = 'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' +
+        lat.toFixed(4) + '&longitude=' + lon.toFixed(4) + '&localityLanguage=en';
+      return fetchJson(u, 4500).then(function (j) {
+        var name = j && (j.city || j.locality || j.principalSubdivision);
+        if (!name) return null;
+        var label = [name, j.principalSubdivision, j.countryCode].filter(function (v, i, a) { return v && a.indexOf(v) === i; }).join(', ');
+        return { name: String(name), zip: (j.postcode && String(j.postcode)) || '', label: label || String(name), lat: lat, lon: lon };
+      }).catch(function () { return null; });
+    };
+    return fetchJson('https://photon.komoot.io/reverse?lat=' + lat + '&lon=' + lon, 4500)
       .then(function (j) {
         var f = j && j.features && j.features[0];
         var res = f ? normPhoton(f) : null;
-        return res || { name: 'My Location', zip: '', label: 'My Location', lat: lat, lon: lon };
+        return res || bdcFallback();
       })
-      .catch(function () {
-        return { name: 'My Location', zip: '', label: 'My Location', lat: lat, lon: lon };
+      .catch(bdcFallback)
+      .then(function (res) {
+        return res || { name: 'My Location', zip: '', label: 'My Location', lat: lat, lon: lon };
       });
+  }
+
+  function mergeSettings(defaults, saved) {
+    var base = defaults && typeof defaults === 'object' ? defaults : {};
+    var src = saved && typeof saved === 'object' ? saved : {};
+    var out = Object.assign({}, base, src);
+    var deepKeys = ['pulse', 'fold', 'pos', 'z', 'areas', 'hide'];
+    for (var i = 0; i < deepKeys.length; i++) {
+      var k = deepKeys[i];
+      var bVal = base[k], sVal = src[k];
+      if (bVal && typeof bVal === 'object' && !Array.isArray(bVal)) {
+        out[k] = Object.assign({}, bVal, sVal && typeof sVal === 'object' && !Array.isArray(sVal) ? sVal : {});
+      }
+    }
+    if (out.pulse && typeof out.pulse === 'object' && Array.isArray(out.pulse.pool)) {
+      out.pulse.pool = out.pulse.pool.slice();
+    }
+    if (Array.isArray(out.notes)) out.notes = out.notes.slice();
+    if (Array.isArray(out.pulseActive)) out.pulseActive = out.pulseActive.slice();
+    return out;
+  }
+
+  function isMobileDevice(ua, coarsePointer, maxTouch) {
+    var hasNav = typeof navigator !== 'undefined';
+    var s = ua !== undefined ? String(ua || '') : (hasNav ? String(navigator.userAgent || '') : '');
+    var cp = coarsePointer !== undefined ? !!coarsePointer : (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches);
+    var mt = maxTouch !== undefined ? maxTouch : (hasNav ? (navigator.maxTouchPoints || 0) : 0);
+    return /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(s) || !!(cp && (mt == null || mt > 0));
+  }
+
+  function shouldAutoTrackLocation(cfg, isMobile) {
+    return !!(cfg && cfg.autoLoc && (!cfg.autoLocMobileOnly || isMobile));
+  }
+
+  function shouldRefreshForMove(prevCity, lat, lon, minMiles) {
+    if (!isFinite(lat) || !isFinite(lon)) return false;
+    if (!prevCity || !isFinite(prevCity.lat) || !isFinite(prevCity.lon)) return true;
+    var threshKm = Math.max(0.25, Number(minMiles) || 3) * 1.60934;
+    return haversineKm(prevCity.lat, prevCity.lon, lat, lon) >= threshKm;
   }
 
   /* ================= Pure SVG Micro-Visualizations ================= */
@@ -1505,13 +1555,19 @@
   }
 
   /* ================= Regional Bounds, City Labels & Precip Effects ================= */
-  function regionalBounds(lat, lon, radiusMi) {
+  function regionalBounds(lat, lon, radiusMi, aspect) {
     var r = clamp(Number(radiusMi) || 100, 5, 1000);
+    var a = clamp(Number(aspect) || 1.6, 0.35, 3.0);
+    var halfXMi = a >= 1 ? r : r * a;
+    var halfYMi = a >= 1 ? r / a : r;
     var cosLat = Math.max(0.25, Math.cos(lat * RAD));
-    var halfLonDeg = (r / 69.05) / cosLat;
-    var halfLatDeg = (r * 0.6) / 69.05;
+    var halfLonDeg = (halfXMi / 69.05) / cosLat;
+    var halfLatDeg = halfYMi / 69.05;
     return {
       radiusMi: r,
+      aspect: a,
+      halfXMi: halfXMi,
+      halfYMi: halfYMi,
       halfLatDeg: halfLatDeg,
       halfLonDeg: halfLonDeg,
       north: clamp(lat + halfLatDeg, -85, 85),
@@ -1521,8 +1577,8 @@
     };
   }
 
-  function projectToMap(lat, lon, centerLat, centerLon, radiusMi) {
-    var b = regionalBounds(centerLat, centerLon, radiusMi);
+  function projectToMap(lat, lon, centerLat, centerLon, radiusMi, aspect) {
+    var b = regionalBounds(centerLat, centerLon, radiusMi, aspect);
     var dLon = ((lon - centerLon + 540) % 360) - 180;
     var u = 0.5 + dLon / (2 * b.halfLonDeg);
     var v = 0.5 - (lat - centerLat) / (2 * b.halfLatDeg);
@@ -1533,9 +1589,12 @@
     };
   }
 
-  function declutterMapPlaces(places, centerLat, centerLon, radiusMi, maxCount, excludeName) {
+  function declutterMapPlaces(places, centerLat, centerLon, radiusMi, maxCount, excludeName, aspect) {
     if (!Array.isArray(places) || !places.length) return [];
     var cap = maxCount || 18;
+    var a = clamp(Number(aspect) || 1.6, 0.35, 3.0);
+    var minDu = a < 1 ? 0.14 : 0.095;
+    var minDv = a < 1 ? 0.045 : 0.055;
     var ex = excludeName ? String(excludeName).trim().toLowerCase() : '';
     var tierW = { city: 4, town: 3, suburb: 2, village: 2, neighbourhood: 1, hamlet: 1 };
     var cand = [];
@@ -1544,8 +1603,8 @@
       if (!p || !p.name || !isFinite(p.lat) || !isFinite(p.lon)) continue;
       var nm = String(p.name).trim();
       if (ex && nm.toLowerCase() === ex) continue;
-      var pt = projectToMap(p.lat, p.lon, centerLat, centerLon, radiusMi);
-      if (!pt.inBounds || Math.hypot(pt.u - 0.5, pt.v - 0.5) < 0.065) continue;
+      var pt = projectToMap(p.lat, p.lon, centerLat, centerLon, radiusMi, a);
+      if (!pt.inBounds || Math.hypot((pt.u - 0.5) * Math.min(1, a), (pt.v - 0.5) * Math.min(1, 1 / a)) < 0.055) continue;
       cand.push({
         name: nm,
         lat: Number(p.lat),
@@ -1557,9 +1616,9 @@
         _w: tierW[p.tier] || 1
       });
     }
-    cand.sort(function (a, b) {
-      if (b._w !== a._w) return b._w - a._w;
-      return b.pop - a.pop;
+    cand.sort(function (a2, b2) {
+      if (b2._w !== a2._w) return b2._w - a2._w;
+      return b2.pop - a2.pop;
     });
     var kept = [], seen = {};
     for (var j = 0; j < cand.length && kept.length < cap; j++) {
@@ -1568,7 +1627,7 @@
       if (seen[key]) continue;
       var clash = false;
       for (var k = 0; k < kept.length; k++) {
-        if (Math.abs(c.u - kept[k].u) < 0.095 && Math.abs(c.v - kept[k].v) < 0.055) {
+        if (Math.abs(c.u - kept[k].u) < minDu && Math.abs(c.v - kept[k].v) < minDv) {
           clash = true;
           break;
         }
@@ -1609,8 +1668,9 @@
     ['Clearview', -145, 225, 'city', 820000], ['Highpoint', 135, -210, 'city', 790000]
   ];
 
-  function demoMapPlaces(radiusMi) {
+  function demoMapPlaces(radiusMi, aspect) {
     var r = Number(radiusMi) || 100;
+    var a = clamp(Number(aspect) || 1.6, 0.35, 3.0);
     var cos40 = Math.cos(40 * RAD);
     var list = DEMO_WORLD_PLACES.map(function (p) {
       return {
@@ -1621,7 +1681,7 @@
         pop: p[4]
       };
     });
-    return declutterMapPlaces(list, 40, -90, r, 18);
+    return declutterMapPlaces(list, 40, -90, r, 18, '', a);
   }
 
   function bigDataCloudFallbackPlaces(lat, lon, b) {
@@ -1651,10 +1711,11 @@
     });
   }
 
-  function fetchMapPlaces(lat, lon, radiusMi, excludeName) {
-    var b = regionalBounds(lat, lon, radiusMi);
+  function fetchMapPlaces(lat, lon, radiusMi, excludeName, aspect) {
+    var b = regionalBounds(lat, lon, radiusMi, aspect);
     var ex = excludeName ? String(excludeName).trim().toLowerCase() : '';
-    var key = 'homeWallDisplay.places2.' + lat.toFixed(2) + ',' + lon.toFixed(2) + ':' + b.radiusMi + (ex ? ':' + ex : '');
+    var aTag = Math.round(b.aspect * 10);
+    var key = 'homeWallDisplay.places2.' + lat.toFixed(2) + ',' + lon.toFixed(2) + ':' + b.radiusMi + ':a' + aTag + (ex ? ':' + ex : '');
     var mem = getMem(key, 6 * 3600000);
     if (mem && mem.length) return Promise.resolve(mem);
     var saved = lsGet(key, 14 * 86400000);
@@ -1667,7 +1728,7 @@
       encodeURIComponent('in_bbox(coordinates,' + s + ',' + w + ',' + n + ',' + e + ')');
 
     var finalize = function (rawList) {
-      var clean = declutterMapPlaces(rawList, lat, lon, b.radiusMi, 18, excludeName);
+      var clean = declutterMapPlaces(rawList, lat, lon, b.radiusMi, 18, excludeName, b.aspect);
       if (clean.length) {
         lsSet(key, clean);
         setMem(key, clean);
@@ -1746,7 +1807,23 @@
     return { kind: 'none', intensity: 0, count: 0, rippleMaxCount: 0 };
   }
 
-  /* ================= Regional 5x3 Weather Grid & Contours ================= */
+  function samplePrecipAt(grid, u, v) {
+    if (!grid || !grid.precip) return { rain: 0, snow: 0, precip: 0, intensity: 0, active: false };
+    var nx = grid.nx || 5, ny = grid.ny || 3;
+    var pr = sampleGrid(grid.precip, nx, ny, u, v);
+    var rn = sampleGrid(grid.rain || grid.precip, nx, ny, u, v);
+    var sn = sampleGrid(grid.snow, nx, ny, u, v);
+    var val = Math.max(pr, rn, sn);
+    return {
+      rain: rn,
+      snow: sn,
+      precip: pr,
+      intensity: clamp(val / 4, 0, 1),
+      active: val > 0.08
+    };
+  }
+
+  /* ================= Regional 5x3 / 3x5 Weather Grid & Contours ================= */
   function sampleGrid(arr, nx, ny, u, v) {
     if (!arr || !arr.length) return 0;
     var x = clamp(u, 0, 1) * (nx - 1);
@@ -1824,18 +1901,24 @@
     }).filter(function (g) { return g.segs.length > 0; });
   }
 
-  function demoRegionalGrid(units, radiusMi) {
+  function demoRegionalGrid(units, radiusMi, aspect) {
     var rMi = clamp(Number(radiusMi) || 100, 5, 1000);
-    var sf = clamp(Math.pow(rMi / 100, 0.45), 0.35, 2.2);
-    var nx = 5, ny = 3, f = units === 'f';
+    var a = clamp(Number(aspect) || 1.6, 0.35, 3.0);
+    var isPort = a < 1;
+    var nx = isPort ? 3 : 5, ny = isPort ? 5 : 3;
+    var halfXMi = isPort ? rMi * a : rMi;
+    var halfYMi = isPort ? rMi : rMi / a;
+    var refMi = Math.max(halfXMi, halfYMi);
+    var sf = clamp(Math.pow(rMi / 100, 0.45), 0.35, 2.2), f = units === 'f';
     var temp = [], precip = [], rain = [], snow = [], cloud = [], windSpd = [], windDir = [], press = [];
     for (var r = 0; r < ny; r++) {
       for (var c = 0; c < nx; c++) {
-        var u = c / (nx - 1) - 0.5, v = r / (ny - 1) - 0.5;
+        var u = (c / (nx - 1) - 0.5) * (halfXMi / refMi);
+        var v = (r / (ny - 1) - 0.5) * (halfYMi / refMi);
         var tC = 17.5 + (u * 5.2 + v * 6.5 + Math.sin(u * 3 * sf) * 1.4) * sf;
         temp.push(f ? tC * 1.8 + 32 : tC);
-        var band = Math.max(0, 1 - Math.abs((u * 0.8 - v * 0.9) * (2.1 * Math.max(0.55, sf))));
-        var pr = Math.round(band * 2.8 * 10) / 10;
+        var band = Math.max(0, 1 - Math.abs((u * 0.8 - v * 0.9) * (2.6 * Math.max(0.65, sf))));
+        var pr = band < 0.08 ? 0 : Math.round(band * 2.8 * 10) / 10;
         precip.push(pr); rain.push(pr); snow.push(0);
         cloud.push(clamp(25 + band * 68, 10, 98));
         var ang = (Math.atan2(v + 0.15, u - 0.1) * DEG + 115 + 360) % 360;
@@ -1844,21 +1927,23 @@
         press.push(1015 + ((u * 5.5 - v * 4.5) + Math.cos(u * 2.5 * sf) * 2.5) * sf);
       }
     }
-    return { nx: nx, ny: ny, temp: temp, precip: precip, rain: rain, snow: snow, cloud: cloud, windSpd: windSpd, windDir: windDir, press: press, units: units, radiusMi: rMi };
+    return { nx: nx, ny: ny, temp: temp, precip: precip, rain: rain, snow: snow, cloud: cloud, windSpd: windSpd, windDir: windDir, press: press, units: units, radiusMi: rMi, aspect: a, halfXMi: halfXMi, halfYMi: halfYMi };
   }
 
-  function fetchRegionalGrid(lat, lon, units, radiusMi) {
-    var b = regionalBounds(lat, lon, radiusMi);
-    var k = 'grid:' + cityKey(lat, lon) + ':' + units + ':' + b.radiusMi;
+  function fetchRegionalGrid(lat, lon, units, radiusMi, aspect) {
+    var b = regionalBounds(lat, lon, radiusMi, aspect);
+    var isPort = b.aspect < 1;
+    var nx = isPort ? 3 : 5, ny = isPort ? 5 : 3;
+    var k = 'grid:' + cityKey(lat, lon) + ':' + units + ':' + b.radiusMi + ':' + nx + 'x' + ny;
     var cached = getMem(k, 20 * 60000);
     if (cached) return Promise.resolve(cached);
-    var nx = 5, ny = 3, dLat = b.halfLatDeg;
-    var dLon = b.halfLonDeg / 2;
+    var stepLat = (2 * b.halfLatDeg) / (ny - 1);
+    var stepLon = (2 * b.halfLonDeg) / (nx - 1);
     var lats = [], lons = [];
     for (var r = 0; r < ny; r++) {
-      var la = clamp(lat + (1 - r) * dLat, -85, 85); // row 0 = North, row 2 = South
+      var la = clamp(lat + b.halfLatDeg - r * stepLat, -85, 85); // row 0 = North, bottom = South
       for (var c = 0; c < nx; c++) {
-        var lo = ((lon + (c - 2) * dLon + 540) % 360) - 180;
+        var lo = ((lon - b.halfLonDeg + c * stepLon + 540) % 360) - 180;
         lats.push(la.toFixed(3));
         lons.push(lo.toFixed(3));
       }
@@ -1868,7 +1953,7 @@
       (units === 'f' ? '&temperature_unit=fahrenheit&wind_speed_unit=mph' : '');
     return fetchJson(u, 8000).then(function (arr) {
       if (!Array.isArray(arr) || arr.length < nx * ny) return null;
-      var g = { nx: nx, ny: ny, temp: [], precip: [], rain: [], snow: [], cloud: [], windSpd: [], windDir: [], press: [], units: units, radiusMi: b.radiusMi };
+      var g = { nx: nx, ny: ny, temp: [], precip: [], rain: [], snow: [], cloud: [], windSpd: [], windDir: [], press: [], units: units, radiusMi: b.radiusMi, aspect: b.aspect, halfXMi: b.halfXMi, halfYMi: b.halfYMi };
       for (var i = 0; i < nx * ny; i++) {
         var cur = (arr[i] && arr[i].current) || {};
         g.temp.push(cur.temperature_2m != null ? cur.temperature_2m : (units === 'f' ? 60 : 15));
@@ -1997,8 +2082,8 @@
         if (val < pMin) { pMin = val; loU = u; loV = v; }
       }
     }
-    var spanXMi = 2 * rMi;
-    var spanYMi = 1.2 * rMi;
+    var spanXMi = 2 * ((grid && grid.halfXMi) || rMi);
+    var spanYMi = 2 * ((grid && grid.halfYMi) || (rMi * 0.6));
     var dxMi = spanXMi / (w - 1);
     var dyMi = spanYMi / (h - 1);
     var maxMag = 0, peakIdx = 0;
@@ -2060,6 +2145,11 @@
     makeQrSvg: makeQrSvg,
     searchLocation: searchLocation,
     reverseLocation: reverseLocation,
+    mergeSettings: mergeSettings,
+    isMobileDevice: isMobileDevice,
+    shouldAutoTrackLocation: shouldAutoTrackLocation,
+    shouldRefreshForMove: shouldRefreshForMove,
+    samplePrecipAt: samplePrecipAt,
     svgMoonOrb: svgMoonOrb,
     svgSunsetArc: svgSunsetArc,
     svgRadarScope: svgRadarScope,
