@@ -401,6 +401,9 @@
   #hourly:not(.folded),#dock:not(.folded){padding-right:34px!important}
   #wrap>section>.lbl{padding-right:26px;cursor:grab}
   #wrap>section.dragging>.lbl{cursor:grabbing}
+  /* "Lock panels in place": no grab cursor, and the wind rose lets the page scroll under it */
+  body.locked #wrap>section>.lbl{cursor:default}
+  body.windFolded.locked #bigStrm{cursor:default;touch-action:auto}
   #head:not(.folded)>.fold{right:auto;left:50%;margin-left:-13px}
   #adv{align-self:start}
   #wrap>section.dragging{z-index:600;opacity:.88;box-shadow:0 14px 40px rgba(0,0,0,.55);transition:none}
@@ -556,6 +559,8 @@
         <button class="btn" id="panMin" type="button">Clock only</button>
         <button class="btn" id="resetLayout2" type="button">Reset positions</button>
       </div>
+      <label class="chk-row"><input id="lockPanels" type="checkbox"> Lock panels in place</label>
+      <div class="hint">When on, panels and the floating wind rose cannot be dragged, so a stray touch cannot move them. You can still fold panels with ▾, and Reset positions still works.</div>
       <div id="panelList"></div>
       <div class="hint">Unchecked panels hide live behind Settings so you can focus on just the widgets and background views you want. When App Dock is hidden, use the floating ⚙ Settings pill or press <b>S</b>.</div>
     </div>
@@ -1523,8 +1528,12 @@ function startDrag(el,isRose,x,y){
   el.style.zIndex=zTop;
   if(navigator.vibrate)navigator.vibrate(20);
 }
+/* "Lock panels in place" (Settings → Panels): no drag starts while it is on */
+function applyLock(){document.body.classList.toggle('locked',!!S.lockPanels)}
+applyLock();
 $('#wrap').addEventListener('pointerdown',e=>{
   if(e.button&&e.button!==0)return;
+  if(S.lockPanels)return;
   const p=e.target.closest('#wrap>section');
   if(!p||e.target===$('#head')||e.target.closest('.fold,.pacts button,button,input,select,#list'))return;
   const x=e.clientX,y=e.clientY;
@@ -1532,7 +1541,7 @@ $('#wrap').addEventListener('pointerdown',e=>{
   hold={p,x,y,t:setTimeout(()=>{hold=null;startDrag(p,false,x,y)},350)};
 });
 $('#bigStrm').addEventListener('pointerdown',e=>{
-  if(!document.body.classList.contains('windFolded')||activeHide().wind)return;
+  if(!document.body.classList.contains('windFolded')||activeHide().wind||S.lockPanels)return;
   e.stopPropagation();
   startDrag($('#bigStrm'),true,e.clientX,e.clientY);
 });
@@ -2079,6 +2088,7 @@ function renderPlace(){
 
 function openSet(tab='gen'){
   drawAppList();
+  $('#lockPanels').checked=!!S.lockPanels;
   $('#useLM').checked=!!S.useLM;$('#lmRow').style.display=APPLE?'none':'';
   $('#appMsg').textContent='App changes show at once. Up to 9 apps.';
   pick=S.city;$('#city').value='';$('#cityRes').innerHTML='';
@@ -2127,7 +2137,7 @@ $('#save').onclick=()=>{const cityChanged=JSON.stringify(S.city)!==JSON.stringif
   S.autoLoc=$('#autoLoc').checked;S.autoLocMobileOnly=$('#autoLocMobileOnly').checked;S.autoLocMi=+$('#autoLocMi').value||3;
   bgPreview=Q.get('bg')||null;bgRadiusPreview=(()=>{const r=+Q.get('radius');return isFinite(r)&&r>=5&&r<=1000?r:null})();invalidateBgCache();
   S.nStart=$('#nStart').value||DEF.nStart;S.nEnd=$('#nEnd').value||DEF.nEnd;
-  S.nDim=+$('#nDim').value;setDim(S.nDim);endPreview();S.useLM=$('#useLM').checked;
+  S.nDim=+$('#nDim').value;setDim(S.nDim);endPreview();S.useLM=$('#useLM').checked;S.lockPanels=$('#lockPanels').checked;applyLock();
   if(draftPulse)S.pulse=Object.assign({},Pulse.PULSE_DEF,draftPulse,{pool:draftPulse.pool.slice()});
   if(draftHide){S.hide=Pulse.normalizeHiddenPanels(draftHide);draftHide=null}
   if(cityChanged){pulseState.data=null;pulseState.wildIdx=0;pulseState.nearIdx=0;knownPlaces=[];mapPlaces=[]}
@@ -2239,7 +2249,7 @@ setInterval(startLightMeter,3600000);
    BUILD changes with each release (stamp.py writes it here and in sw.js).
    Offline support and the update bar only work when the page comes from a web address, not from
    a file, so on the wall tablet the adb push is the update and only the "What's new" box shows. */
-const BUILD='20261203-173828';
+const BUILD='20261207-184734';
 const APP='homeWallDisplay';
 /* phones scroll: keep the tray's height free at the end of the page while the bar or box shows */
 new ResizeObserver(()=>{

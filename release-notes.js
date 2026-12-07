@@ -11,6 +11,14 @@
             can do now, and where in the app. */
 var RELEASE_NOTES = [
   {
+    id: '2026-12-07',
+    date: '2026-12-07',
+    title: 'Lock panels in place',
+    items: [
+      { kind: 'added', text: 'Settings → Panels has a new switch: "Lock panels in place". When it is on, a stray touch cannot drag a panel or the floating wind rose. Folding with ▾ and Reset positions still work.' }
+    ]
+  },
+  {
     id: '2026-12-03',
     date: '2026-12-03',
     title: 'Clock Sizing, Top-Down Rain Ripples & Mobile Auto-Location',
